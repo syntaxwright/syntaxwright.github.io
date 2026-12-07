@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Syntaxwright for Logstash</title>
+<meta name="description" content="A JetBrains IDE plugin that checks Logstash pipeline files as you type: highlighting, completion, twelve checks, documentation and a grok tester.">
+<style>
+  /* One left-aligned manual page. Text column 35rem; figures run wider. No brand colour:
+     the only colours are the ones the editor itself uses, red for errors and amber for warnings. */
+  @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("../fonts/source-serif-4-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 400 700; font-display: swap; src: url("../fonts/source-serif-4-italic-latin.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+  :root {
+    color-scheme: light;
+    --paper: #fbfbfa; --ink: #15171c; --soft: #585d68; --rule: #d8dadf; --plate: #f0f1f3;
+    --error: #c4281c; --warn: #9a6200;
+    --serif: "Source Serif 4", Charter, "Sitka Text", Cambria, Georgia, serif;
+    --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.6 var(--serif); }
+  .page { padding: 3.5rem clamp(1.1rem, 7vw, 7rem) 4rem; }
+  .text { max-width: 35rem; }
+  .wide { max-width: 62rem; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .crumb { font: 13px/1 var(--mono); margin: 0 0 2.2rem; }
+  h1 { font-size: 2.6rem; line-height: 1.1; font-weight: 600; margin: 0 0 1.1rem; letter-spacing: -0.01em; text-wrap: balance; }
+  .thesis { font-size: 1.35rem; line-height: 1.45; margin: 0 0 1.4rem; }
+  .contents { font: 13px/1.9 var(--mono); margin: 0 0 3rem; }
+  .contents a { margin-right: 1.4rem; white-space: nowrap; }
+  h2 { font-size: 1.55rem; line-height: 1.2; font-weight: 600; margin: 3.6rem 0 0.9rem; padding-top: 1.1rem; border-top: 1px solid var(--ink); max-width: 62rem; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 1.6rem 0 0.3rem; }
+  p { margin: 0 0 1rem; }
+  ol, ul { margin: 0 0 1rem; padding-left: 1.3rem; }
+  li { margin: 0.3rem 0; }
+  code, kbd, pre, .listing { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  code, kbd { font: 0.82em var(--mono); background: var(--plate); padding: 0.08em 0.32em; border-radius: 3px; }
+  figure { margin: 1.6rem 0 2rem; }
+  figcaption { font-size: 0.86rem; line-height: 1.45; color: var(--soft); margin-top: 0.7rem; max-width: 40rem; }
+
+  /* Figure 1: the file on the left, what the plugin says on the right */
+  .listing { list-style: none; margin: 0; padding: 0.7rem 0; counter-reset: line; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font: 13.5px/1.6 var(--mono); }
+  .listing li { display: grid; grid-template-columns: 2rem minmax(0, 27rem) minmax(0, 1fr); column-gap: 1.1rem; margin: 0; counter-increment: line; align-items: baseline; }
+  .listing li::before { content: counter(line); color: var(--soft); text-align: right; }
+  .listing code { font: inherit; background: none; padding: 0; border-radius: 0; white-space: pre; overflow-x: auto; }
+  .listing .said { font: 15px/21.6px var(--serif); }
+  .sev { font: 600 11.5px/1 var(--mono); margin-right: 0.55em; white-space: nowrap; }
+  .sev.e { color: var(--error); } .sev.w { color: var(--warn); } .sev.k { color: var(--soft); }
+  u.e { text-decoration: underline wavy var(--error); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  u.w { text-decoration: underline wavy var(--warn); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  s.k { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+  table { border-collapse: collapse; width: 100%; max-width: 44rem; font-size: 0.92rem; line-height: 1.4; }
+  th { font: 600 12px/1.3 var(--mono); text-align: left; padding: 0 1.2rem 0.5rem 0; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+  td { padding: 0.5rem 1.2rem 0.5rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  td:first-child { min-width: 11rem; }
+  td.n, th.n { font-family: var(--mono); font-size: 0.82rem; white-space: nowrap; }
+  td.v { font-family: var(--mono); font-size: 0.82rem; overflow-wrap: anywhere; }
+  .scroll { overflow-x: auto; }
+  pre { font: 13px/1.6 var(--mono); background: var(--plate); padding: 0.8rem 1rem; margin: 0 0 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 3px; max-width: 62rem; }
+  .legal { max-width: 35rem; font-size: 0.86rem; line-height: 1.55; }
+  .legal h3 { font-size: 0.95rem; margin-top: 1.4rem; }
+  footer { margin-top: 4rem; padding-top: 1.1rem; border-top: 1px solid var(--ink); font-size: 0.82rem; line-height: 1.5; color: var(--soft); max-width: 62rem; }
+  footer p { max-width: 40rem; margin-bottom: 0.5rem; }
+  @media (max-width: 800px) {
+    body { font-size: 17px; }
+    h1 { font-size: 2.1rem; }
+    .listing li { grid-template-columns: 2rem minmax(0, 1fr); }
+    .listing .said { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="crumb"><a href="../">Syntaxwright</a></p>
+  <header class="text">
+    <h1>Syntaxwright for Logstash</h1>
+    <p class="thesis">Logstash reports a mistake in a pipeline file when it refuses to start. This plugin reports it while you type, in IntelliJ IDEA, PyCharm, WebStorm, GoLand and the other JetBrains IDEs.</p>
+  </header>
+  <p class="contents"><a href="#knows">What it knows</a><a href="#free-paid">Free and paid</a><a href="#grok">Grok tester</a><a href="#use">How to use</a><a href="#limits">Limits</a><a href="#support">Support</a><a href="#eula">Licence</a><a href="#privacy">Privacy</a></p>
+
+  <figure class="wide">
+    <ol class="listing">
+      <li><code>input {</code></li>
+      <li><code>  <u class="e">file</u> {</code><span class="said"><span class="sev e">error</span>'file' requires the option 'path'</span></li>
+      <li><code>    start_position =&gt; <u class="w">"middle"</u></code><span class="said"><span class="sev w">warning</span>'middle' is not an allowed value. Allowed: beginning, end</span></li>
+      <li><code>    sincedb_path =&gt; "/var/lib/logstash/sincedb"</code></li>
+      <li><code>  }</code></li>
+      <li><code>  tcp {</code></li>
+      <li><code>    port =&gt; <u class="w">"five-thousand"</u></code><span class="said"><span class="sev w">warning</span>Logstash expects a number here</span></li>
+      <li><code>  }</code></li>
+      <li><code>}</code></li>
+      <li><code> </code></li>
+      <li><code>filter {</code></li>
+      <li><code>  mutate {</code></li>
+      <li><code>    <u class="w">add_tagz</u> =&gt; ["parsed"]</code><span class="said"><span class="sev w">warning</span>Unknown option 'add_tagz' for filter 'mutate'</span></li>
+      <li><code>    <u class="e">type</u> =&gt; "syslog"</code><span class="said"><span class="sev e">error</span>'type' is obsolete: Logstash refuses to start with it.</span></li>
+      <li><code>  }</code></li>
+      <li><code>  date {</code></li>
+      <li><code>    match =&gt; ["timestamp", "ISO8601"]</code></li>
+      <li><code>  }</code></li>
+      <li><code>}</code></li>
+      <li><code> </code></li>
+      <li><code>output {</code></li>
+      <li><code>  <u class="e">grok</u> {</code><span class="said"><span class="sev e">error</span>'grok' is a filter plugin and cannot be used as an output</span></li>
+      <li><code>    match =&gt; { "message" =&gt; "%{IP:client}" }</code></li>
+      <li><code>  }</code></li>
+      <li><code>  elasticsearch {</code></li>
+      <li><code>    hosts =&gt; ["https://es01:9200"]</code></li>
+      <li><code>    <s class="k">document_type</s> =&gt; "doc"</code><span class="said"><span class="sev k">weak warning</span>'document_type' is deprecated. Document types were deprecated in Elasticsearch 7.0, and no longer configurable since 8.0.</span></li>
+      <li><code>  }</code></li>
+      <li><code>}</code></li>
+    </ol>
+    <figcaption>A pipeline file with seven mistakes, and what the plugin says about each one. The wording on the right is the plugin's own, copied from its output on this file. Two of the messages continue with Logstash's advice and are cut short here.</figcaption>
+  </figure>
+
+  <h2 id="knows">What it knows</h2>
+  <div class="text">
+    <p>The plugin carries the option list of every plugin it checks. That list is read from Logstash itself: each plugin is loaded in the open-source Logstash distribution and asked for the options it declares, which is the list Logstash checks your file against when it starts. The descriptions come from the plugins' own documentation sources.</p>
+  </div>
+  <div class="scroll">
+  <table>
+    <tr><th>What</th><th class="n">Count</th><th>Detail</th></tr>
+    <tr><td>Plugins with full option data</td><td class="n">111</td><td>34 filters, 33 inputs, 25 outputs, 19 codecs</td></tr>
+    <tr><td>Options</td><td class="n">2,463</td><td>With type, default, whether required, allowed values</td></tr>
+    <tr><td>Options with a description</td><td class="n">2,014</td><td>Shown on hover</td></tr>
+    <tr><td>Logstash versions</td><td class="n">8.19, 9.5</td><td>An option removed in 9 is marked for 8 users as going away</td></tr>
+    <tr><td>Checks</td><td class="n">12</td><td>Each can be switched off or given another severity</td></tr>
+  </table>
+  </div>
+  <div class="text">
+    <p style="margin-top:1rem">Before each release the checks are run over 148 pipeline files that Logstash's own parser accepts. The release goes out only if the plugin reports no error and no warning on any of them.</p>
+  </div>
+
+  <h2 id="free-paid">Free and paid</h2>
+  <div class="scroll">
+  <table>
+    <tr><th>Feature</th><th class="n">Free</th><th class="n">Paid</th></tr>
+    <tr><td>Syntax highlighting, and syntax errors as you type</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Formatting, folding, structure view, breadcrumbs</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Pipeline files recognised by name or by content</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Completion of section names and plugin names</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Documentation for plugins</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>A plugin in the wrong section is marked</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Completion of option names and option values</td><td class="n">no</td><td class="n">yes</td></tr>
+    <tr><td>The other eleven checks</td><td class="n">no</td><td class="n">yes</td></tr>
+    <tr><td>Documentation for options and grok patterns</td><td class="n">no</td><td class="n">yes</td></tr>
+    <tr><td>Grok pattern completion and the grok tester</td><td class="n">no</td><td class="n">yes</td></tr>
+  </table>
+  </div>
+  <div class="text">
+    <p style="margin-top:1rem">The paid features have a free trial. Start it from <b>Tools | Syntaxwright for Logstash: Start Trial or Register</b>. The plugin tells you about the paid features once and does not ask again.</p>
+  </div>
+
+  <h2 id="grok">Grok tester</h2>
+  <div class="text">
+    <p>Paste a grok pattern and some log lines, and see which lines match and what each field captures. The tester runs Joni, the regular-expression engine Logstash runs, with the ECS or the legacy pattern set, the filter's own <code>pattern_definitions</code>, and a folder of your patterns if you have one.</p>
+  </div>
+  <figure class="wide">
+    <pre>%{IPORHOST:client} %{USER:ident} %{USER:user} \[%{HTTPDATE:timestamp}\] \"%{WORD:method} %{URIPATHPARAM:request} HTTP/%{NUMBER:http_version}\" %{NUMBER:status:int} %{NUMBER:bytes:int} order=%{ORDER_ID:order}</pre>
+    <pre>203.0.113.7 - alice [05/Dec/2026:10:15:32 +0000] "POST /api/orders?id=42 HTTP/1.1" 201 512 order=ORD-004217</pre>
+    <div class="scroll">
+    <table>
+      <tr><th class="n">Field</th><th class="n">Value</th><th class="n">Kind</th></tr>
+      <tr><td class="n">client</td><td class="v">203.0.113.7</td><td class="n">text</td></tr>
+      <tr><td class="n">user</td><td class="v">alice</td><td class="n">text</td></tr>
+      <tr><td class="n">timestamp</td><td class="v">05/Dec/2026:10:15:32 +0000</td><td class="n">text</td></tr>
+      <tr><td class="n">method</td><td class="v">POST</td><td class="n">text</td></tr>
+      <tr><td class="n">request</td><td class="v">/api/orders?id=42</td><td class="n">text</td></tr>
+      <tr><td class="n">http_version</td><td class="v">1.1</td><td class="n">text</td></tr>
+      <tr><td class="n">status</td><td class="v">201</td><td class="n">number</td></tr>
+      <tr><td class="n">bytes</td><td class="v">512</td><td class="n">number</td></tr>
+      <tr><td class="n">order</td><td class="v">ORD-004217</td><td class="n">text</td></tr>
+    </table>
+    </div>
+    <figcaption>A pattern, one sample line, and the fields the tester reports for it. <code>ORDER_ID</code> is defined in the filter's <code>pattern_definitions</code> as <code>ORD-[0-9]{6}</code>. The field <code>ident</code>, which captured a hyphen, is left out of the table.</figcaption>
+  </figure>
+
+  <h2 id="use">How to use</h2>
+  <div class="text">
+    <ol>
+      <li>In a JetBrains IDE, version 2024.3 or later, open <b>Settings | Plugins | Marketplace</b>, search for <b>Syntaxwright for Logstash</b> and install it. The free features work at once.</li>
+      <li>Open a pipeline file. Files named <code>logstash.conf</code>, <code>logstash-*.conf</code>, <code>logstash_*.conf</code>, <code>*-logstash.conf</code>, <code>*.logstash.conf</code> or <code>*.logstash</code> open as pipelines. For a <code>.conf</code> file with another name, the editor shows a line at the top offering to treat files with that name as pipelines.</li>
+      <li>Press <kbd>Ctrl+Space</kbd> for completion. Hover over a mark to read it, and press <kbd>Alt+Enter</kbd> on it for a fix where there is one. Hover over a plugin or option name, or press <kbd>Ctrl+Q</kbd> (<kbd>F1</kbd> on macOS), for its documentation.</li>
+      <li>Right-click inside a grok <code>match</code> pattern and choose <b>Test Grok Pattern</b>.</li>
+    </ol>
+    <p>Settings are under <b>Settings | Languages &amp; Frameworks | Syntaxwright for Logstash</b>: names of community or in-house plugins to treat as known, the grok pattern set, and a folder of your own grok patterns. The checks are listed under <b>Settings | Editor | Inspections</b>.</p>
+  </div>
+
+  <h2 id="limits">Limits</h2>
+  <div class="text">
+    <ul>
+      <li>It does not run Logstash, and it does not connect to anything. It reads your file and its own bundled data.</li>
+      <li>Options are checked for the plugins that ship with Logstash. A community plugin is reported as unknown until you add its name in the settings, and its options are not checked.</li>
+      <li>A few plugins are recognised by name only: the jms input, the elastic_integration filter and the Java plugins built into Logstash.</li>
+      <li>An option added by a plugin version newer than the bundled data is reported as unknown until the next update of this plugin.</li>
+    </ul>
+  </div>
+
+  <h2 id="support">Support</h2>
+  <div class="text">
+    <p>Write to <b>syntaxwright@gmail.com</b>. It helps to include your IDE version, the plugin version from <b>Settings | Plugins</b>, and a small pipeline file that shows the problem, with private values removed.</p>
+  </div>
+
+  <h2 id="eula">End-user licence agreement</h2>
+<div class="legal">
+<p>Last updated: 6 December 2026</p>
+<p>This EULA is concluded between You and the Developer with respect to the Plugin. The Developer is the licensor of the Plugin. JetBrains is not a party to this EULA.</p>
+<h3>1. Definitions</h3>
+<p>"Confirmation" means an email from JetBrains confirming Your rights to use a Paid Plugin and containing important information about Your license or Subscription.</p>
+<p>"Developer" means Amar Singh, an individual, Georgia, USA.</p>
+<p>"Documentation" means the latest versions of all online technical documentation available for a Plugin on JetBrains Marketplace and any other relevant Plugin documentation provided either by JetBrains or the Developer that applies to the Plugin.</p>
+<p>"Fallback Date" means the date falling twelve (12) months prior to the date Your Subscription expired.</p>
+<p>"Fallback Version" means the most recent Plugin Version that the Developer made available for public purchase prior to the Fallback Date, along with any bug-fix updates for that Plugin Version. The Fallback Version does not include any Plugin updates or upgrades other than bug-fix updates that You may have used in the period between the Fallback Date and the expiration date of Your Subscription. For more information, see FAQ available at https://sales.jetbrains.com/hc/en-gb.</p>
+<p>"Free Plugin" means a Plugin that is offered at no cost.</p>
+<p>"JetBrains" means JetBrains s.r.o., which has its registered office at Na Hřebenech II 1718/8, Prague, 14000, Czech Republic, registered with the Commercial Register kept by the Municipal Court of Prague, Section C, file 86211, ID.Nr.: 265 02 275.</p>
+<p>"JetBrains Affiliate" means the subsidiary and/or any associated companies of JetBrains.</p>
+<p>"JetBrains Marketplace" means any platform operated by JetBrains or a JetBrains Affiliate on which JetBrains or JetBrains Affiliate markets Plugins for JetBrains Products, including the website https://plugins.jetbrains.com and/or any other website or other platform, whether named JetBrains Marketplace, JetBrains Plugins Repository, or otherwise.</p>
+<p>"JetBrains Product" means any software program or service made available by JetBrains.</p>
+<p>"Paid Plugin" means a Plugin that is offered for a fee (can be either a one-time license fee or a recurring subscription fee).</p>
+<p>"Plugin" means any plugin, extension, application, widget, or other software program designed to work with JetBrains Products that the Developer makes available under this EULA. In this EULA the Plugin is "Syntaxwright for Logstash".</p>
+<p>"Plugin Users" means users that are able to access and use the Plugin concurrently.</p>
+<p>"Plugin Version" means a release, update, or upgrade of a particular Plugin that is not identified by the Developer as being made for the purpose of fixing software bugs.</p>
+<p>"Subscription" means Your right to use a Paid Plugin during the Subscription Period.</p>
+<p>"Subscription Period" means the Subscription period described in Your Confirmation.</p>
+<p>"You" means an individual or an entity concluding this EULA.</p>
+<h3>2. Grant of License</h3>
+<p>2.1. License. The Developer hereby grants You a limited, worldwide, non-exclusive, non-transferable license to use the Plugin (including any generally available updates and upgrades released during Your rightful use of the Plugin) as long as the use is in line with Your Confirmation, the Documentation, and the limits set out in this EULA. You may:</p>
+<p>(a) install the Plugin;</p>
+<p>(b) use the Plugin subject to the limits described in Your Confirmation (if any); and</p>
+<p>(c) make backup copies of the Plugin for archival purposes.</p>
+<p>2.2. Restrictions. You may not modify, reverse-engineer, decompile, or disassemble the Plugin in whole or in part, or create any derivative works from the Plugin, or sublicense any rights to the Plugin, unless otherwise expressly authorized in writing by the Developer.</p>
+<p>2.3. Duration of License. The license granted under this EULA can be provided as:</p>
+<p>(a) perpetual in the case of Free Plugins or Paid Plugins for which You are charged a one-time license fee, and</p>
+<p>(b) time-limited for the duration of Your Subscription Period, in the case of Paid Plugins for which You pay an annual or monthly Subscription fee.</p>
+<p>For more details about the type of Paid Plugin, see the information in Your Confirmation.</p>
+<p>2.4. Free and paid features. The Plugin offers some features at no cost and other features only with a Subscription or during a trial period. The features offered at no cost are licensed to You as a Free Plugin. The other features are licensed to You as a Paid Plugin for which You pay a Subscription fee, and Sections 2.3(b) and 3 apply to them. The description of the Plugin on JetBrains Marketplace says which features are which.</p>
+<h3>3. Subscription</h3>
+<p>3.1. Subscription Limits. If You purchased a Plugin Subscription, You must use the Paid Plugin in accordance with the limits described in Your subscription plan (e.g., You must ensure that the maximum number of Plugin Users does not exceed the number of Plugin Users for which You have purchased the Subscription).</p>
+<p>3.2. Subscription Period. The Subscription Period can be either annual or monthly.</p>
+<p>3.3. Fallback License. If the Plugin is provided with a Fallback license according to the Confirmation, following the expiration of the Subscription Period without a renewal, Your license to use the Plugin as stipulated in Section 2 shall continue on a perpetual, royalty-free, non-exclusive, and non-transferable basis with respect to the Fallback Version of the Plugin (including all limitations). The granting of the Fallback license is expressly contingent upon Your compliance with this EULA, including Your payment of the applicable Subscription fees for at least the preceding 12 months in full and without interruptions.</p>
+<h3>4. Intellectual Property</h3>
+<p>The Plugin is protected by copyright and other intellectual property laws and treaties. The Developer or its licensors own all title, copyright, and other intellectual property rights to the Plugin.</p>
+<h3>5. Disclaimer of Warranty</h3>
+<p>ALL PLUGINS ARE PROVIDED TO YOU ON AN "AS-IS" AND "AS AVAILABLE" BASIS WITHOUT WARRANTIES. YOUR USE OF PLUGINS IS AT YOUR OWN RISK. THE DEVELOPER PROVIDES NO WARRANTY AS TO THE PLUGIN'S USE OR PERFORMANCE. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE DEVELOPER DISCLAIMS ALL OTHER WARRANTIES AND CONDITIONS, EITHER EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT, WITH REGARD TO THE PLUGIN, AND THE PROVISION OF OR FAILURE TO PROVIDE SUPPORT SERVICES. THE DEVELOPER DOES NOT WARRANT THAT THE PLUGIN IS ACCURATE, RELIABLE, OR CORRECT; THAT THE PLUGIN MEETS YOUR REQUIREMENTS; THAT THE PLUGIN WILL BE AVAILABLE AT ANY PARTICULAR TIME OR LOCATION, UNINTERRUPTED, OR SECURE; THAT ANY DEFECTS OR ERRORS WILL BE CORRECTED; OR THAT THE PLUGIN IS FREE OF VIRUSES OR OTHER HARMFUL COMPONENTS. EXCEPT AS REQUIRED BY APPLICABLE LAWS, ANY UPDATES AND UPGRADES TO THE PLUGIN WILL ONLY BE PROVIDED ON AN "AS AVAILABLE" BASIS, I.E., AT THE DEVELOPER'S SOLE DISCRETION.</p>
+<h3>6. Limitation of Liability</h3>
+<p>IN NO EVENT WILL THE DEVELOPER BE LIABLE FOR ANY DIRECT OR INDIRECT COSTS, LOSSES, OR DAMAGES ASSOCIATED WITH THE USE OF THE DEVELOPER'S PLUGIN.</p>
+<p>THE DEVELOPER SHALL NOT BE LIABLE TO YOU FOR ANY LOST PROFITS OR CONSEQUENTIAL DAMAGES, NO MATTER THE CAUSE OF SAID PROFITS OR DAMAGES, AND IN NO EVENT WILL THE DEVELOPER'S AGGREGATE LIABILITY ARISING OUT OF OR RELATED TO THIS AGREEMENT OR THE USE OF THE PLUGIN EXCEED THE FEES WHICH YOU PAID FOR THE PLUGIN VIA JETBRAINS MARKETPLACE IN THE THREE-MONTH PERIOD PRECEDING THE CLAIM. THIS LIMITATION WILL APPLY EVEN IF THE DEVELOPER HAS BEEN ADVISED OF THE POSSIBILITY OF THE LIABILITY EXCEEDING THE AMOUNT AND NOTWITHSTANDING ANY FAILURE OF ESSENTIAL PURPOSE OF ANY LIMITED REMEDY. JETBRAINS' LIABILITY IS EXCLUDED IN ITS ENTIRETY AS JETBRAINS IS NOT A PARTY TO THE CONTRACTUAL RELATIONSHIP BETWEEN THE DEVELOPER AND YOU.</p>
+<h3>7. Third-Party Components</h3>
+<p>The Plugin includes third-party software and data that are licensed to You by their authors under their own terms: the Joni and JCodings libraries (MIT License), and grok patterns and plugin reference data from the Logstash open-source project and its plugin repositories (Apache License 2.0). The notices and full license texts are in the <code>legal</code> folder of the Plugin's distribution. Nothing in this EULA limits Your rights under those licenses.</p>
+<h3>8. Trademarks</h3>
+<p>Logstash is a trademark of Elasticsearch B.V., registered in the U.S. and in other countries. The Plugin is an independent product and is not affiliated with, endorsed by or sponsored by Elastic.</p>
+<h3>9. Contact</h3>
+<p>Questions about this EULA: syntaxwright@gmail.com.</p>
+</div>
+
+  <h2 id="privacy">Privacy statement</h2>
+<div class="legal">
+<p>Last updated: 6 December 2026</p>
+<p><b>Short version: the plugin does not collect, store or send any personal data or file contents. Nothing leaves your computer.</b></p>
+<h3>What the plugin does with data</h3>
+<ul>
+  <li><b>Your files.</b> The plugin reads the Logstash pipeline files in the projects you open in your IDE so that it can highlight them, check them and offer completion. To recognise pipelines saved under other names, it also looks at the first few kilobytes of files whose type the IDE does not know and of <code>.conf</code> and <code>.cfg</code> files you open. This happens on your computer, inside the IDE. The files are not copied, uploaded or stored anywhere by the plugin.</li>
+  <li><b>Grok tester.</b> Patterns and sample log lines you type or paste into the Grok Tester stay in that window on your computer. They are not saved by the plugin and are not sent anywhere.</li>
+  <li><b>Optional pattern directory.</b> If you choose a directory of extra grok patterns in the settings, the plugin reads the pattern files in that directory, on your computer.</li>
+  <li><b>Settings.</b> The plugin stores its own settings (custom plugin names, the grok pattern set, the pattern directory path, and a note that its one-time notice about paid features has been shown) through the IDE's standard settings storage in your IDE configuration folder. If you have switched on the IDE's own settings synchronisation (Settings Sync, or Backup and Sync), the IDE may include these settings as it does for other plugins. That is a feature of the IDE under your control, not something the plugin does.</li>
+  <li><b>File associations.</b> If you click "Open files named like this as Logstash pipelines" in the editor, the IDE remembers that file name in its own file-type settings (you can remove it under Settings | Editor | File Types).</li>
+  <li><b>Network.</b> The plugin makes no network requests of any kind: no telemetry, analytics, crash reports or update checks. If you click a documentation link, your web browser opens that page on elastic.co; what happens there is governed by that website's policies.</li>
+  <li><b>Licensing.</b> Licences and trials are managed by your JetBrains IDE and JetBrains Marketplace. The plugin only asks the IDE, locally, whether a valid licence is present. JetBrains processes the data needed for purchases and licences under its own privacy policy: https://www.jetbrains.com/legal/docs/privacy/privacy/</li>
+</ul>
+<h3>Contact</h3>
+<p>Amar Singh, syntaxwright@gmail.com</p>
+</div>
+
+  <footer>
+    <p>Syntaxwright for Logstash is made by Amar Singh, Georgia, USA. Contact: syntaxwright@gmail.com.</p>
+    <p>Logstash is a trademark of Elasticsearch B.V., registered in the U.S. and in other countries. This plugin is an independent product and is not affiliated with, endorsed by or sponsored by Elastic.</p>
+    <p>JetBrains, IntelliJ IDEA, PyCharm, WebStorm and GoLand are trademarks of JetBrains s.r.o.</p>
+    <p>Set in Source Serif 4 and JetBrains Mono. This page loads no scripts and nothing from other sites.</p>
+  </footer>
+</div>
+</body>
+</html>
