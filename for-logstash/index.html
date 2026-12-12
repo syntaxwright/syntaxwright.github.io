@@ -41,6 +41,10 @@
   code, kbd { font: 0.82em var(--mono); background: var(--plate); padding: 0.08em 0.32em; border-radius: 3px; }
   figure { margin: 1.6rem 0 2rem; }
   figcaption { font-size: 0.86rem; line-height: 1.45; color: var(--soft); margin-top: 0.7rem; max-width: 40rem; }
+  /* Captures of the editor: shown whole, never cropped or tilted; each links to its full size. */
+  figure.shot a { display: block; }
+  figure.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+  figure.shot figcaption b { color: var(--ink); font-weight: 600; }
 
   /* Figure 1: the file on the left, what the plugin says on the right */
   .listing { list-style: none; margin: 0; padding: 0.7rem 0; counter-reset: line; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font: 13.5px/1.6 var(--mono); }
@@ -81,7 +85,7 @@
     <h1>Syntaxwright for Logstash</h1>
     <p class="thesis">Logstash reports a mistake in a pipeline file when it refuses to start. This plugin reports it while you type, in IntelliJ IDEA, PyCharm, WebStorm, GoLand and the other JetBrains IDEs.</p>
   </header>
-  <p class="contents"><a href="#knows">What it knows</a><a href="#free-paid">Free and paid</a><a href="#grok">Grok tester</a><a href="#use">How to use</a><a href="#limits">Limits</a><a href="#support">Support</a><a href="#eula">Licence</a><a href="#privacy">Privacy</a></p>
+  <p class="contents"><a href="#knows">What it knows</a><a href="#free-paid">Free and paid</a><a href="#editor">In the editor</a><a href="#grok">Grok tester</a><a href="#use">How to use</a><a href="#limits">Limits</a><a href="#support">Support</a><a href="#eula">Licence</a><a href="#privacy">Privacy</a></p>
 
   <figure class="wide">
     <ol class="listing">
@@ -156,6 +160,27 @@
     <p style="margin-top:1rem">The paid features have a free trial. Start it from <b>Tools | Syntaxwright for Logstash: Start Trial or Register</b>. The plugin tells you about the paid features once and does not ask again.</p>
   </div>
 
+  <h2 id="editor">In the editor</h2>
+  <div class="text">
+    <p>Four captures of IntelliJ IDEA 2025.2 with the plugin installed, in the default light theme. Select a picture to see it at full size.</p>
+  </div>
+  <figure class="wide shot">
+    <a href="img/02-checks-tooltip.png"><img src="img/02-checks-tooltip.png" width="1600" height="1000" alt="The editor showing a pipeline file with seven marked mistakes. A tooltip under line 13 reads: Unknown option 'add_tagz' for filter 'mutate', and offers Change to 'add_tag'."></a>
+    <figcaption><b>Checks.</b> The file from the top of this page, open in the editor. The tooltip belongs to the misspelt option on line 13 and offers the fix. The mark on line 22 comes from the free wrong-section check; the other six are paid.</figcaption>
+  </figure>
+  <figure class="wide shot">
+    <a href="img/05-option-completion-ssl.png"><img src="img/05-option-completion-ssl.png" width="1600" height="1000" loading="lazy" alt="A completion list inside a beats input after typing ssl_, with ten option names, the start of each description and each option's type."></a>
+    <figcaption><b>Completion.</b> Inside a <code>beats</code> input, after typing <code>ssl_</code>. Each option shows the start of its description and its type. Options the file already sets are left out, and deprecated ones are struck through. Paid.</figcaption>
+  </figure>
+  <figure class="wide shot">
+    <a href="img/06-option-documentation.png"><img src="img/06-option-documentation.png" width="1600" height="1000" loading="lazy" alt="A documentation popup for the option ssl_verification_mode of the elasticsearch output, with its description, type, allowed values, default and a reference link."></a>
+    <figcaption><b>Documentation.</b> The popup for <code>ssl_verification_mode</code> in an <code>elasticsearch</code> output: description, type, allowed values, default, and a link to the plugin's reference page. Paid. The same popup for a plugin name is free.</figcaption>
+  </figure>
+  <figure class="wide shot">
+    <a href="img/08-structure-view.png"><img src="img/08-structure-view.png" width="1600" height="1000" loading="lazy" alt="A longer pipeline file with the structure tree on the left listing its sections, conditions and plugins, and breadcrumbs along the bottom of the editor."></a>
+    <figcaption><b>Structure view and breadcrumbs.</b> A longer pipeline with conditions. The tree on the left follows sections, conditions and plugins; the line along the bottom says where the caret is. Free.</figcaption>
+  </figure>
+
   <h2 id="grok">Grok tester</h2>
   <div class="text">
     <p>Paste a grok pattern and some log lines, and see which lines match and what each field captures. The tester runs Joni, the regular-expression engine Logstash runs, with the ECS or the legacy pattern set, the filter's own <code>pattern_definitions</code>, and a folder of your patterns if you have one.</p>
@@ -178,6 +203,10 @@
     </table>
     </div>
     <figcaption>A pattern, one sample line, and the fields the tester reports for it. <code>ORDER_ID</code> is defined in the filter's <code>pattern_definitions</code> as <code>ORD-[0-9]{6}</code>. The field <code>ident</code>, which captured a hyphen, is left out of the table.</figcaption>
+  </figure>
+  <figure class="wide shot">
+    <a href="img/10-grok-tester.png"><img src="img/10-grok-tester.png" width="1600" height="1000" loading="lazy" alt="The grok tester panel in the IDE with the pattern, the extra definition ORDER_ID, two sample lines and a results table: line 1 matched with ten fields, line 2 no match."></a>
+    <figcaption><b>The tester in the IDE</b>, with the same pattern and two sample lines: the first matches and its ten fields are listed, the second does not match.</figcaption>
   </figure>
 
   <h2 id="use">How to use</h2>
