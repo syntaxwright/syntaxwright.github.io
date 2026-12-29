@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="144" height="144" role="img" aria-label="Timesheet and Workload Reports">
+  <defs><linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="620" y1="150" x2="820" y2="720"><stop offset="0" stop-color="#fb9932"/><stop offset="1" stop-color="#e2561a"/></linearGradient></defs>
+  <path d="M 811.6 708.0 A 358 358 0 1 1 492.0 154.6" fill="none" stroke="#b23c0e" stroke-width="92"/>
+  <path d="M 532.0 154.6 A 358 358 0 0 1 831.5 673.4" fill="none" stroke="url(#lit)" stroke-width="92"/>
+  <polygon points="492.0,546.6 651.9,621.7 676.9,578.3 532.0,477.4" fill="url(#lit)"/>
+  <polygon points="552.0,512.0 537.0,268.0 487.0,268.0 472.0,512.0" fill="#b23c0e"/>
+  <circle cx="512" cy="512" r="50" fill="#b23c0e"/>
+</svg>
