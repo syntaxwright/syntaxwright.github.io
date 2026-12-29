@@ -4,147 +4,255 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timesheet and Workload Reports for Jira</title>
-<meta name="description" content="Enter your own time in Jira Cloud and report on the team's: a timesheet, an hours check, Time Tracking, User Workload and Version Workload.">
+<meta name="description" content="Log time in Jira Cloud on a calendar, in a weekly grid, with a timer or on the work item, and report on the team's: timesheets, an hours check, estimates and workload.">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  /* One left-aligned manual page. Text column 35rem; figures run wider. No brand colour:
-     pictures of the app carry the only colour. */
-  @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("../fonts/source-serif-4-latin.woff2") format("woff2"); }
-  @font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 400 700; font-display: swap; src: url("../fonts/source-serif-4-italic-latin.woff2") format("woff2"); }
-  @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+  /* The look of the app's film: a pale wall lit from the upper left, the app's real screens standing in front of it,
+     Red Hat Display and Text. Below it a plain manual with its own side menu. Checked against products\design system. */
+  @font-face { font-family: "Red Hat Display"; font-weight: 300 900; font-display: swap; src: url("fonts/red-hat-display-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Red Hat Text"; font-weight: 300 700; font-display: swap; src: url("fonts/red-hat-text-latin.woff2") format("woff2"); }
   :root {
     color-scheme: light;
-    --paper: #fbfbfa; --ink: #15171c; --soft: #585d68; --rule: #d8dadf; --plate: #f0f1f3;
-    --error: #c4281c; --warn: #9a6200;
-    --serif: "Source Serif 4", Charter, "Sitka Text", Cambria, Georgia, serif;
-    --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --ink: #0f1b2d; --soft: #47546b; --line: #d5dae2; --plate: #f3f5f8; --link: #1251ab;
+    --display: "Red Hat Display", "Segoe UI", system-ui, sans-serif;
+    --text: "Red Hat Text", "Segoe UI", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.6 var(--serif); }
-  .page { padding: 3.5rem clamp(1.1rem, 7vw, 7rem) 4rem; }
-  .text { max-width: 35rem; }
-  .wide { max-width: 62rem; }
-  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1.5rem; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 400 17px/1.62 var(--text); }
+  .in { max-width: 78rem; margin: 0 auto; padding: 0 clamp(1.1rem, 4vw, 3rem); }
+  a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
   a:hover { text-decoration-thickness: 2px; }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .crumb { font: 13px/1 var(--mono); margin: 0 0 2.2rem; }
-  h1 { font-size: 2.6rem; line-height: 1.1; font-weight: 600; margin: 0 0 1.1rem; letter-spacing: -0.01em; text-wrap: balance; }
-  .thesis { font-size: 1.35rem; line-height: 1.45; margin: 0 0 1.4rem; }
-  .contents { font: 13px/1.9 var(--mono); margin: 0 0 3rem; }
-  .contents a { margin-right: 1.4rem; white-space: nowrap; }
-  h2 { font-size: 1.55rem; line-height: 1.2; font-weight: 600; margin: 3.6rem 0 0.9rem; padding-top: 1.1rem; border-top: 1px solid var(--ink); max-width: 62rem; }
-  h3 { font-size: 1.05rem; font-weight: 600; margin: 1.6rem 0 0.3rem; }
-  p { margin: 0 0 1rem; }
-  ol, ul { margin: 0 0 1rem; padding-left: 1.3rem; }
-  li { margin: 0.3rem 0; }
-  code, kbd, pre, .listing { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
-  code, kbd { font: 0.82em var(--mono); background: var(--plate); padding: 0.08em 0.32em; border-radius: 3px; }
-  figure { margin: 1.6rem 0 2rem; }
-  figcaption { font-size: 0.86rem; line-height: 1.45; color: var(--soft); margin-top: 0.7rem; max-width: 40rem; }
-  /* Captures of the app: shown whole, never cropped or tilted; each links to its full size. */
-  figure.shot a { display: block; }
-  figure.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
-  figure.shot figcaption b { color: var(--ink); font-weight: 600; }
+  :focus-visible { outline: 3px solid #4688ec; outline-offset: 3px; border-radius: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
 
-  table { border-collapse: collapse; width: 100%; max-width: 44rem; font-size: 0.92rem; line-height: 1.4; }
-  th { font: 600 12px/1.3 var(--mono); text-align: left; padding: 0 1.2rem 0.5rem 0; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
-  td { padding: 0.5rem 1.2rem 0.5rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  td:first-child { min-width: 11rem; }
-  td.n, th.n { font-family: var(--mono); font-size: 0.82rem; white-space: nowrap; }
-  td.v { font-family: var(--mono); font-size: 0.82rem; overflow-wrap: anywhere; }
-  .scroll { overflow-x: auto; }
-  pre { font: 13px/1.6 var(--mono); background: var(--plate); padding: 0.8rem 1rem; margin: 0 0 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 3px; max-width: 62rem; }
-  .legal { max-width: 35rem; font-size: 0.86rem; line-height: 1.55; }
-  .legal h3 { font-size: 0.95rem; margin-top: 1.4rem; }
-  footer { margin-top: 4rem; padding-top: 1.1rem; border-top: 1px solid var(--ink); font-size: 0.82rem; line-height: 1.5; color: var(--soft); max-width: 62rem; }
-  footer p { max-width: 40rem; margin-bottom: 0.5rem; }
-  @media (max-width: 800px) {
-    body { font-size: 17px; }
-    h1 { font-size: 2.1rem; }
+  .wall { position: relative; overflow: hidden; padding: 1.3rem 0 0;
+    background:
+      radial-gradient(75rem 50rem at 24% 4%, rgba(255, 246, 232, 0.98), rgba(255, 246, 232, 0) 68%),
+      radial-gradient(80rem 56rem at 98% 100%, rgba(118, 140, 174, 0.62), rgba(118, 140, 174, 0) 66%),
+      linear-gradient(168deg, #eef1f5 0%, #dfe5ec 58%, #cfd7e2 100%); }
+  .wall::before { content: ""; position: absolute; inset: 0; background: url("img/grain.png"); opacity: 0.5; pointer-events: none; }
+  .wall > * { position: relative; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem; }
+  .top a { color: var(--ink); text-decoration: none; }
+  .top a:hover { text-decoration: underline; }
+  .maker { display: flex; align-items: center; gap: 0.6rem; margin-right: auto; font: 600 1.06rem/1 var(--display); }
+  .maker img { width: 2.1rem; height: 2.1rem; }
+  .name { display: flex; align-items: center; gap: 1.5rem; margin: 4.2rem 0 1.3rem; }
+  .name img { width: 5.4rem; height: 5.4rem; flex: none; }
+  h1 { font: 700 clamp(2rem, 4.6vw, 3.45rem)/1.06 var(--display); letter-spacing: -0.022em; margin: 0; max-width: 15em; text-wrap: balance; }
+  .lead { font-size: clamp(1.1rem, 1.7vw, 1.32rem); line-height: 1.5; max-width: 46rem; margin: 0 0 1rem; }
+  .lead + .lead { font-size: 1.05rem; color: var(--soft); max-width: 42rem; }
+  .screen { margin: 2.8rem 0 0; }
+  .screen a { display: block; }
+  .screen img { width: 100%; border-radius: 10px 10px 0 0; box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.1), 0 1.2rem 2.4rem -0.6rem rgba(18, 30, 52, 0.34), 0 4rem 6rem rgba(24, 38, 64, 0.3); }
+
+  .manual { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); padding-top: 3.4rem; padding-bottom: 5rem; }
+  .menu { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow-y: auto; font-size: 0.94rem; line-height: 1.35; padding-right: 0.6rem; }
+  .menu ul { list-style: none; margin: 0; padding: 0; }
+  .menu li { margin: 0; padding: 0.3rem 0; }
+  .menu a { color: var(--ink); text-decoration: none; }
+  .menu a:hover { text-decoration: underline; }
+  .menu .also { margin-top: 1.1rem; }
+  .menu summary { cursor: pointer; list-style-position: outside; margin-left: 1.05rem; }
+  .menu li.one { padding-left: 1.05rem; }
+  .menu details ul { padding: 0.3rem 0 0.2rem 1.9rem; }
+  .menu details a { color: var(--soft); }
+  .menu summary a { color: var(--ink); }
+
+  .guide > :first-child { margin-top: 0; }
+  .guide p, .guide ul, .guide ol, .legal { max-width: 43rem; }
+  h2 { font: 700 1.95rem/1.15 var(--display); letter-spacing: -0.014em; margin: 4.4rem 0 1rem; }
+  h3 { font: 700 1.28rem/1.25 var(--display); margin: 2.6rem 0 0.6rem; }
+  p { margin: 0 0 1.05rem; }
+  ul, ol { margin: 0 0 1.2rem; padding-left: 1.35rem; }
+  li { margin: 0.4rem 0; }
+  code { font: 500 0.9em/1 Consolas, "SF Mono", Menlo, monospace; background: var(--plate); padding: 0.14em 0.38em; border-radius: 4px; }
+  figure { margin: 1.8rem 0 2.4rem; }
+  figure img { width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.12), 0 0.7rem 1.8rem -0.5rem rgba(18, 30, 52, 0.28); }
+  figure.narrow { max-width: 27.5rem; }
+  figcaption { font-size: 0.94rem; line-height: 1.45; color: var(--soft); margin-top: 0.85rem; max-width: 43rem; }
+  .table { overflow-x: auto; margin: 0 0 1.8rem; }
+  table { border-collapse: collapse; font-size: 0.95rem; line-height: 1.42; }
+  th, td { border: 1px solid var(--line); padding: 0.5rem 0.85rem; text-align: left; vertical-align: top; }
+  th { font-weight: 600; }
+  td:first-child { min-width: 9.5rem; }
+
+  .legal { font-size: 0.97rem; }
+  .legal h3 { font-size: 1.1rem; margin-top: 2rem; }
+  footer { background: var(--plate); padding: 2.2rem 0 2.6rem; font-size: 0.9rem; line-height: 1.5; color: var(--soft); }
+  footer p { max-width: 52rem; margin: 0 0 0.6rem; }
+
+  @media (max-width: 900px) {
+    .manual { display: block; padding-top: 2.4rem; }
+    .menu { position: static; max-height: none; margin-bottom: 3rem; font-size: 1rem; }
+    .name { margin-top: 2.6rem; }
   }
+  @media (max-width: 560px) {
+    body { font-size: 16.5px; }
+    .name { flex-direction: column; align-items: flex-start; gap: 1.1rem; }
+    .name img { width: 4.2rem; height: 4.2rem; }
+    h2 { font-size: 1.65rem; margin-top: 3.4rem; }
+  }
+  @media print { .menu, .top { display: none; } .manual { display: block; } }
 </style>
 </head>
 <body>
-<div class="page">
-  <p class="crumb"><a href="../">Syntaxwright</a></p>
-  <header class="text">
-    <h1>Timesheet and Workload Reports for Jira</h1>
-    <p class="thesis">Jira records estimates and work logs but has no timesheet, and Atlassian is removing the User Workload and Version Workload reports from Jira Cloud. This app lets each person fill in their own week, and adds five reports on what the team records. It changes one thing in Jira: your own work logs, when you press Save.</p>
-  </header>
-  <p class="contents"><a href="#where-to-find-it">Where to find it</a>
-    <a href="#my-time">My time</a>
-    <a href="#using-a-report">Using a report</a>
-    <a href="#the-reports">The reports</a>
-    <a href="#dashboard-gadget">Dashboard gadget</a>
-    <a href="#downloads">Downloads</a>
-    <a href="#if-a-report-is-incomplete">Incomplete reports</a>
-    <a href="#why-a-figure-might-differ-from-what-you-expect">Why figures differ</a>
-    <a href="#limits">Limits</a>
-    <a href="#support">Support</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></p>
+<div class="wall">
+  <div class="in">
+    <nav class="top" aria-label="Site">
+      <a class="maker" href="../"><img src="img/syntaxwright.svg" width="34" height="34" alt="">Syntaxwright</a>
+      <a href="#support">Support</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a>
+    </nav>
+    <header>
+      <div class="name">
+        <img src="icon.svg" width="86" height="86" alt="">
+        <h1>Timesheet and Workload Reports for Jira</h1>
+      </div>
+      <p class="lead">Jira records estimates and work logs but has no timesheet, and Atlassian is removing the User Workload and Version Workload reports from Jira Cloud. This app gives people a calendar, a weekly grid and a timer to log their time with, and gives the team its reports.</p>
+      <p class="lead">It changes one thing in Jira: your own work logs, when you save them. It has no server of its own, and nothing it reads leaves Atlassian.</p>
+    </header>
+    <div class="screen">
+      <a href="img/30-calendar.png"><img src="img/30-calendar.png" width="1840" height="900" alt="My time as a calendar: one person's week, each work log a block at its own time, with a total against the hours expected over every day."></a>
+    </div>
+  </div>
+</div>
 
-  <figure class="wide shot">
-    <a href="img/1-timesheet.png"><img src="img/1-timesheet.png" width="1840" height="900" alt="A timesheet for one week: six people down the side, the days across the top, a total for each person and each day."></a>
-    <figcaption><b>The Timesheet for one week.</b> Every total is the sum of the work logs behind it. The names and work in these pictures are made up.</figcaption>
-  </figure>
-
-<div class="text">
-<p>The app has a page where you enter your own time, five reports, and a dashboard gadget. It works with what Jira already holds: original estimate, time spent, remaining estimate and work logs.</p>
-<p><b>What it changes in Jira:</b> your own work logs, and only when you press <b>Save</b> or <b>Delete this work log</b> on the <b>My time</b> page. The reports and the dashboard gadget only read.</p>
+<div class="in manual">
+  <nav class="menu" aria-label="On this page">
+    <ul>
+      <li class="one"><a href="#where-to-find-it">Where to find it</a></li>
+      <li class="one"><a href="#finding-your-way">Finding your way</a></li>
+      <li><details><summary><a href="#logging-time">Logging time</a></summary><ul><li><a href="#the-ways-in">The ways in</a></li><li><a href="#the-form">The form</a></li><li><a href="#changing-and-deleting">Changing and deleting</a></li><li><a href="#the-timer">The timer</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li></ul></details></li>
+      <li><details><summary><a href="#my-time">My time</a></summary><ul><li><a href="#week">Week</a></li><li><a href="#calendar">Calendar</a></li><li><a href="#list">List</a></li><li><a href="#a-colleague-s-week">A colleague's week</a></li></ul></details></li>
+      <li class="one"><a href="#on-a-work-item-s-own-page">On a work item's own page</a></li>
+      <li><details><summary><a href="#using-a-report">Using a report</a></summary><ul><li><a href="#rows">Rows</a></li><li><a href="#your-team-s-own-fields">Your team's own fields</a></li><li><a href="#filters">Filters</a></li><li><a href="#finding-and-counting">Finding and counting</a></li><li><a href="#columns">Columns</a></li><li><a href="#tables">Tables</a></li><li><a href="#charts">Charts</a></li><li><a href="#what-the-colours-mean">What the colours mean</a></li><li><a href="#people-s-pictures">People's pictures</a></li><li><a href="#saved-views">Saved views</a></li></ul></details></li>
+      <li><details><summary><a href="#the-parts-in-detail">The parts in detail</a></summary><ul><li><a href="#overview">Overview</a></li><li><a href="#timesheet">Timesheet</a></li><li><a href="#hours-check">Hours check</a></li><li><a href="#work-logs">Work logs</a></li><li><a href="#insights">Insights</a></li><li><a href="#time-tracking">Time Tracking</a></li><li><a href="#user-workload">User Workload</a></li><li><a href="#version-workload">Version Workload</a></li></ul></details></li>
+      <li class="one"><a href="#settings">Settings</a></li>
+      <li class="one"><a href="#dashboard-gadget">Dashboard gadget</a></li>
+      <li class="one"><a href="#downloads">Downloads</a></li>
+      <li class="one"><a href="#if-a-report-is-incomplete">If a report is incomplete</a></li>
+      <li class="one"><a href="#keyboard">Keyboard</a></li>
+      <li class="one"><a href="#why-a-figure-might-differ-from-what-you-expect">Why a figure might differ from what you expect</a></li>
+      <li class="one"><a href="#limits">Limits</a></li>
+    </ul>
+    <ul class="also">
+      <li class="one"><a href="#support">Support</a></li>
+      <li class="one"><a href="#privacy">Privacy statement</a></li>
+      <li class="one"><a href="#terms">Customer terms</a></li>
+    </ul>
+  </nav>
+  <main class="guide">
+    <p>The picture above is one person's week in the calendar. The names and work in all pictures on this page are made up.</p>
+<p>This guide describes version 1.3. The app shows a team's time and estimates, and lets you log your own time: in a week, in a calendar, with a timer, and on a work item's own page. It works with what Jira already holds: original estimate, time spent, remaining estimate and work logs. There is nothing to set up.</p>
+<p><b>What it changes in Jira:</b> your own work logs, and nothing else. Three presses do it: <b>Save</b> in the form, <b>Delete this work log</b> after the question, and Enter on a time you typed into an empty day of <b>My time</b>. The timer never logs anything by itself. The reports and the dashboard gadget only read.</p>
 <p>Jira now calls projects "spaces" and issues "work items". This guide and the app use the new words. JQL has not changed: a query still says <code>project</code> and <code>issue</code>.</p>
-</div>
 <h2 id="where-to-find-it">Where to find it</h2>
-<div class="text">
 <ul>
-<li><b>In a space:</b> open the space and choose <b>Time reports</b> in the row of tabs at the top. If you do not see it, look under <b>More</b>. The space is already chosen for you in the reports.
+<li><b>Across spaces:</b> choose <b>Apps</b> in Jira's side menu, then <b>Timesheet and Workload Reports for Jira</b>. The app opens; choose the part you want in the bar down its left side. In a report, select <b>Show report</b> to load it for this week and every space you can see, or choose something narrower first.
 </li>
-<li><b>Across spaces:</b> choose <b>Apps</b> in Jira's side menu, then <b>Time reports</b>.
+<li><b>In a space:</b> open the space and choose <b>Timesheet and Workload Reports for Jira</b> in the row of tabs at the top. If you do not see it, look under <b>More</b>. The space is already chosen for you.
 </li>
-<li><b>On a dashboard:</b> edit the dashboard, add a gadget, and search for <b>Time report</b>.
+<li><b>On a work item:</b> open the work item and look for <b>Timesheet and Workload Reports for Jira</b> on the right, below Jira's own fields. See "On a work item's own page".
+</li>
+<li><b>On a dashboard:</b> edit the dashboard, add a gadget, and search for <b>Timesheet and Workload Reports for Jira</b>.
+</li>
+<li><b>For Jira's administrators:</b> the app is also listed in Jira's settings, under <b>Apps</b>, and the three dots beside its name in Jira's side menu lead there too. There it opens at <b>Settings</b>, <b>About</b>, which says what the app is and the one thing it may change in Jira. It is the same app; the other parts are in its side bar as usual.
 </li></ul>
+<p>Where Jira has little room it may cut the name short.</p>
 <p>You see only what Jira already lets you see. Two people with different permissions can get different totals from the same report.</p>
-</div>
-<h2 id="my-time">My time</h2>
-<div class="text">
-<p>Your own time for one week, by work item and day. <b>Previous week</b>, <b>Next week</b> and <b>This week</b> move between weeks. Days follow the time zone in your Jira profile.</p>
-</div>
-<figure class="wide shot">
-  <a href="img/10-my-time.png"><img src="img/10-my-time.png" width="1840" height="900" loading="lazy" alt="One person&#x27;s week, with Tuesday open to add time. The names and work in these pictures are made up."></a>
-  <figcaption>One person's week, with Tuesday open to add time. The names and work in these pictures are made up.</figcaption>
-</figure>
-<div class="text">
-<p>The list holds every work item you logged time on that week. To log time on another one, open <b>Add a work item</b>, type its key or some words, and pick it. The app also suggests work items that are assigned to you and in progress. An added work item stays on your list as you move between weeks. It is part of the page's address, so a bookmark or a saved view keeps it; if you open the app afresh, the list starts again with the work items you have logged time on. You can add up to 40.</p>
-<h3 id="adding-time">Adding time</h3>
-<ol>
-<li>Select a day in the row of the work item.
-</li>
-<li>Type the <b>time spent</b>: <code>1.5</code>, <code>1.5h</code>, <code>90m</code>, <code>1h 30m</code> or <code>1d</code>. A plain number is hours. A day is the number of working hours set for your Jira site. The app shows how it understood you before you save.
-</li>
-<li>Check the <b>start time</b>. It is set to 09:00, or to the end of your last work log that day.
-</li>
-<li>Add a <b>comment</b> if you like: plain text, up to 2,000 characters.
-</li>
-<li>Choose what happens to the work item's <b>remaining estimate</b>: <b>Reduce automatically</b>, as Jira's own Log work does, or <b>Leave unchanged</b>.
-</li>
-<li>Press <b>Save</b>.
-</li></ol>
-<p>One work log can hold from one minute to 24 hours. Jira records whole minutes, so other values are rounded to the nearest minute before you see them.</p>
-<p>On the day clocks go forward, a start time that is skipped is refused. On the day they go back, a time that comes round twice means the first of the two.</p>
-<h3 id="changing-and-deleting">Changing and deleting</h3>
-<p>Select the day again. Your work logs are listed with <b>Edit</b> and <b>Delete</b>. Other people's are never listed or offered; the page only says how many there are that day.</p>
+<h2 id="finding-your-way">Finding your way</h2>
+<p>The side bar has a sign and a name for each part. The button at its top folds it down to the signs. In a narrow window it folds by itself, and in a very narrow one a <b>Menu</b> button opens it over the page.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Part</th><th scope="col">What it is for</th><th scope="col">Its views</th></tr></thead>
+<tbody>
+<tr><td><b>Overview</b></td><td>A team's week on one page</td><td></td></tr>
+<tr><td><b>My time</b></td><td>Your own time, to look at and to log</td><td>Week, Calendar, List</td></tr>
+<tr><td><b>Timesheet</b></td><td>Who logged what, and when</td><td>Table, Chart, Both</td></tr>
+<tr><td><b>Hours check</b></td><td>Who is short on hours</td><td>Table, Chart, Both</td></tr>
+<tr><td><b>Work logs</b></td><td>Every work log, one in each row</td><td></td></tr>
+<tr><td><b>Insights</b></td><td>Where the time went over some weeks</td><td></td></tr>
+<tr><td><b>Time Tracking</b></td><td>How estimates held up</td><td>Work items, Rolled up</td></tr>
+<tr><td><b>Workload</b></td><td>Who has the most left to do</td><td>User Workload, Version Workload</td></tr>
+<tr><td><b>Help</b>, <b>Settings</b></td><td>At the foot of the side bar</td><td></td></tr>
+</tbody>
+</table></div>
+<p>The views of a part are the buttons beside its name. At the right of the top bar, on every screen, are the timer and <b>Log work</b>.</p>
+<h2 id="logging-time">Logging time</h2>
+<h3 id="the-ways-in">The ways in</h3>
+<p>All of them open the same form, filled in as far as they can tell.</p>
 <ul>
-<li>If you change only the time, the comment stays exactly as it was. If you change a comment that has formatting, links or mentions, it becomes plain text; the page warns you.
+<li><b>Log work</b>, at the top right of every screen.
+</li>
+<li><b>In My time, the week:</b> a day of a work item, or the plus over a day.
+</li>
+<li><b>In My time, the calendar:</b> press empty time to start there, or drag over it to say how long as well. Press the plus of a day, or a work item in the list beside the calendar.
+</li>
+<li><b>On a work item's own page,</b> in the panel.
+</li>
+<li><b>The timer,</b> when you stop it.
+</li></ul>
+<p><b>Without the form:</b> in the week, move to an empty day with the arrow keys, type a time such as <code>1.5</code> or <code>45m</code>, and press Enter. It is saved with no comment. It starts where your last work log of that day ended, or at your usual start time if the day has none. The remaining estimate is reduced automatically, unless you chose <b>Leave unchanged</b> in Settings. Escape, Tab or a click elsewhere leaves the day as it was, and nothing is saved. If it cannot be saved, the day opens with what you typed.</p>
+<p>Pressing, dragging, typing and choosing only fill the form in. Nothing is saved until you press <b>Save</b>.</p>
+<h3 id="the-form">The form</h3>
+<ol>
+<li><b>Work item.</b> Type its key or some words. Before you type, it offers <b>Recent</b> (up to eight work items you logged time on in the last 30 days) and <b>Assigned to me</b> (up to twenty that are not finished).
+</li>
+<li><b>Day.</b> The days of that week are one press each. <b>Another date</b> opens a calendar for any other.
+</li>
+<li><b>Time.</b> Type the <b>time spent</b>: <code>1.5</code>, <code>1.5h</code>, <code>90m</code>, <code>1h 30m</code> or <code>1d</code>. A plain number is hours. A day is the number of working hours set for your Jira site. Or select <b>From and to</b> and type when you started and stopped, such as <code>9</code> and <code>10.45</code>. Either way the app shows the time it understood before you save. The buttons (<b>15m</b>, <b>30m</b>, <b>1h</b>, <b>2h</b> and <b>Rest of the day</b>) only fill the box in. <b>Rest of the day</b> is what is still missing from that day's expected hours.
+</li>
+<li><b>Start.</b> It is set to your usual start, 09:00 unless you change it in Settings, or to the end of your last work log that day, where the app knows it.
+</li>
+<li><b>Comment,</b> if you like: plain text, up to 2,000 characters.
+</li>
+<li>Under <b>More</b>, what happens to the work item's <b>remaining estimate</b>: <b>Reduce automatically</b>, as Jira's own Log work does, or <b>Leave unchanged</b>.
+</li>
+<li><b>Save.</b> Enter saves too. In the comment Enter starts a new line, and Ctrl (or Command) and Enter saves.
+</li></ol>
+<figure>
+  <a href="img/32-log-work-from-to.png"><img src="img/32-log-work-from-to.png" width="1840" height="900" loading="lazy" alt="The form, opened on a work log from the calendar, with a from and a to."></a>
+  <figcaption>The form, opened on a work log from the calendar, with a from and a to.</figcaption>
+</figure>
+<p>With <b>Add another</b> ticked, the form stays open after a save. It keeps the work item and the day, empties the time and the comment, and says what was just saved. Each save is still one press.</p>
+<p>One work log can hold from one minute to 24 hours. Jira records whole minutes, so other values are rounded to the nearest minute before you see them. Work that ran past midnight cannot be typed as a from and a to; type the time spent.</p>
+<p>On the day clocks go forward, a time that is skipped is refused. On the day they go back, a time that comes round twice means the first of the two. A from and a to across the change count the hours that really passed.</p>
+<p>After a save the page shows what Jira holds. If a report was on the screen, it says that its figures were loaded before your change and offers to load them again.</p>
+<h3 id="changing-and-deleting">Changing and deleting</h3>
+<p>Open a day, press a block in the calendar, or use the pencil and the bin in the list or on the work item's page.</p>
+<ul>
+<li>Only your own work logs can be changed or deleted. At a day of the week, the form says how many work logs by other people there are.
+</li>
+<li>If you change only the time, the comment stays exactly as it was. If you change a comment that has formatting, links or mentions, it becomes plain text; the form warns you.
 </li>
 <li>A work log that only a group or role may see stays restricted to them.
 </li>
-<li><b>Delete</b> asks first. <b>Increase automatically</b> gives the deleted time back to the remaining estimate. If that estimate had already reached zero, it can end up higher than it was before you logged the time. That is how Jira counts it. <b>Leave unchanged</b> does not touch it.
+<li>Deleting asks first. <b>Increase automatically</b> gives the deleted time back to the remaining estimate. If that estimate had already reached zero, it can end up higher than it was before you logged the time. That is how Jira counts it. <b>Leave unchanged</b> does not touch it.
 </li></ul>
-<p>After every save the page reads the work item again and shows what Jira holds.</p>
+<h3 id="the-timer">The timer</h3>
+<p>Start it from the top bar, from a row of the week, from the list beside the calendar, or on a work item's page. The top bar then shows the work item, the time so far and the word <b>running</b> or <b>paused</b>, on every screen.</p>
+<figure>
+  <a href="img/33-timer.png"><img src="img/33-timer.png" width="1840" height="900" loading="lazy" alt="The timer runs at the top of every page. Below it, the week as a grid."></a>
+  <figcaption>The timer runs at the top of every page. Below it, the week as a grid.</figcaption>
+</figure>
+<ul>
+<li><b>Pause</b> and <b>Resume</b> do what they say.
+</li>
+<li><b>Stop</b> opens the form with the work item, the day and the time it started, and the time counted. Change what you like. <b>It is logged when you press Save, and not before.</b> If you leave the form, the timer is paused and keeps its time.
+</li>
+<li><b>Discard</b> forgets it, after asking.
+</li>
+<li><b>One timer at a time on a Jira site.</b> Starting another asks what to do with the first.
+</li>
+<li><b>Rounding</b> is in Settings: to the minute, or up to the next 5 or 15 minutes. Less than a minute counts as one. The form says what was counted and how it was rounded.
+</li></ul>
+<p>The time is worked out from the clock. A closed tab, a reload or a sleeping computer loses nothing, and the time goes on counting meanwhile. If it has counted more than 24 hours, the form says that one work log cannot hold that much, and you type the time you want.</p>
+<p><b>The timer lives in this browser.</b> It does not follow you to another computer or browser, clearing the browser's data ends it, and somebody else who uses the same browser and Jira site sees it. If you use the app on more than one Jira site in the same browser, each site has a timer of its own: one started on one site is not shown on another, both can run at the same time, and neither changes the other. If the computer's clock is put back while it runs, that stretch counts as nothing.</p>
 <h3 id="if-something-goes-wrong">If something goes wrong</h3>
 <ul>
-<li><b>Jira refuses:</b> the page shows Jira's reason and keeps what you typed. If you may not log time on a work item, no form is offered.
+<li><b>Jira refuses:</b> the form shows Jira's reason and keeps what you typed. If you may not log time on a work item, the form says so.
 </li>
 <li><b>The answer gets lost</b> (for example, your connection drops): the app does not send it again by itself. It waits up to a minute for the answer, then looks in Jira for a few seconds. It then tells you that it was saved, or that it was not and you can press <b>Save</b> again. In the rare case that your work log reaches Jira later still, the page will already have said it was not saved. The next time you press <b>Save</b> on that work item the app finds it, sends nothing and tells you; it also shows whenever the week is loaded again.
 </li>
@@ -152,60 +260,182 @@
 </li>
 <li><b>Jira cannot be reached at all:</b> the page says that it does not know. If you press <b>Save</b> again, it first checks whether the earlier one arrived.
 </li></ul>
-<p>You cannot enter the same time twice by pressing <b>Save</b> twice.</p>
-<h3 id="keyboard">Keyboard</h3>
-<p>The arrow keys, Home and End move around the days. Enter opens a day. Enter in the form saves, except in the comment box, where it starts a new line and Ctrl+Enter saves. Escape closes the panel.</p>
-<h3 id="hours-against-expected">Hours against expected</h3>
-<p>The bottom row shows each day's total against the hours expected, such as <code>6.5h of 8h</code>. You can change <b>Expected hours a day</b> and the <b>working days</b>. The app starts from your site's working hours and Monday to Friday.</p>
+<p>You cannot enter the same time twice by pressing <b>Save</b> or Enter twice.</p>
 <p>Jira may email people who watch a work item when time is logged on it, just as when you log time in Jira itself.</p>
-</div>
-<h2 id="using-a-report">Using a report</h2>
-<div class="text">
-<ol>
-<li>Pick a report from the tabs.
-</li>
-<li>Choose which work items it covers:
+<h2 id="my-time">My time</h2>
+<p>Your own time for one week. The arrows move to the week before and after, <b>Today</b> comes back, and <b>Week</b> opens a small calendar to jump to any other. The figure beside your name compares your time with the whole week's expected hours. Days follow the time zone in your Jira profile, which is named at the bottom of the page.</p>
+<p>The three views show the same work logs, to the second.</p>
+<h3 id="week">Week</h3>
+<p>A grid with a row for each work item and a column for each day. The weekend is shaded and today's date stands in a filled box. A day's total has a tick once its hours are met. <b>Chart</b> and <b>Both</b> draw each day against the hours expected.</p>
+<p>The grid holds every work item you logged time on that week. To put another one on it, open <b>Add a work item</b>, type its key or some words, and pick it. Work items that are assigned to you and in progress are suggested first. An added work item stays as you move between weeks. It is part of the page's address, so a bookmark or a saved view keeps it. You can add up to 40.</p>
+<h3 id="calendar">Calendar</h3>
+<p>A column for each day and the hours down the side. Each work log is a block at its own time, as tall as it is long, with its work item and its <b>exact time</b>.</p>
 <ul>
-<li><b>All spaces I can see</b> (Timesheet, Hours check and User Workload)
+<li>Each day is headed by its total against the hours expected, with the same sign and word as in the Hours check.
+</li>
+<li><b>Short work logs</b> are drawn 25 minutes tall, so that you can read and press them. The time written on them is still exact.
+</li>
+<li><b>Work logs at the same time</b> stand side by side, up to three. From four on, two are drawn and one block says how many more there are; press it to list them.
+</li>
+<li><b>What part of the day shows:</b> 08:00 to 18:00, or what you choose in Settings, and more when something is logged outside it. The rest is a scroll away.
+</li>
+<li><b>Past midnight:</b> the whole work log belongs to the day it started, as everywhere in the app. Its lower edge is dashed.
+</li>
+<li><b>When the clocks change,</b> a day has 23 or 25 hours and is drawn with them. The hours before the change have labels of their own.
+</li>
+<li>The list beside the calendar has <b>Recent</b> and <b>Assigned to me</b>, and a box to find any other work item. <b>Hide work items</b> folds it away.
+</li></ul>
+<p>A block cannot be moved or stretched by dragging. Press it to change its times.</p>
+<h3 id="list">List</h3>
+<p>A row for each work log: day, start, work item, time and comment, with a pencil and a bin. Select a heading to sort.</p>
+<h3 id="a-colleague-s-week">A colleague's week</h3>
+<p>In the Timesheet (with people as rows) and the Hours check, the small calendar beside a name opens that person's week in the same three views. <b>It is for looking at only.</b> It covers every work item you can see in Jira, whatever the report was limited to, so it can hold more than their row did. <b>Back to my own time</b> returns to yours. Who you looked at is not in the page's address and is not kept: a reload, or going back, forgets it.</p>
+<figure>
+  <a href="img/40-a-colleagues-week.png"><img src="img/40-a-colleagues-week.png" width="1840" height="900" loading="lazy" alt="A colleague&#x27;s week, opened from the hours check. Nothing in it can be changed."></a>
+  <figcaption>A colleague's week, opened from the hours check. Nothing in it can be changed.</figcaption>
+</figure>
+<h2 id="on-a-work-item-s-own-page">On a work item's own page</h2>
+<p>Open a work item in Jira and look for <b>Timesheet and Workload Reports for Jira</b> on the right, below Jira's own fields. Press it to open the panel.</p>
+<figure class="narrow">
+  <a href="img/41-work-item-panel.png"><img src="img/41-work-item-panel.png" width="880" height="1010" loading="lazy" alt="The panel on a work item, without Jira&#x27;s page around it."></a>
+  <figcaption>The panel on a work item, without Jira's page around it.</figcaption>
+</figure>
+<ul>
+<li><b>Log work</b> and <b>Start timer,</b> for this work item.
+</li>
+<li><b>Original estimate, time spent and remaining,</b> as Jira holds them, over one bar. It is judged by the same rule and words as Time Tracking.
+</li>
+<li><b>Who logged time:</b> this work item's work logs added up by person, most first. They add up to the total of the work logs you can see. If Jira's own time spent is different, the panel shows both and says why: the rest is on work logs you may not see, or was entered without one.
+</li>
+<li><b>Your work logs</b> on it, the latest first, with a pencil and a bin.
+</li></ul>
+<p>If the work item has more work logs than the panel reads at once, it says that the list is incomplete and shows no split.</p>
+<p>Until you open the panel, nothing of the app is loaded but its icon. Jira remembers whether you left it open. If you did, it loads with the next work item.</p>
+<h2 id="using-a-report">Using a report</h2>
+<ol>
+<li>Choose the report in the side bar.
+</li>
+<li>The first button says which work items it covers:
+<ul>
+<li><b>All spaces</b> you can see. Not for Time Tracking and Version Workload
 </li>
 <li><b>Chosen spaces</b>, or <b>One space</b> for Time Tracking and Version Workload
 </li>
 <li><b>Saved filter</b>, one of Jira's own: pick a starred one or search by name. Not for Version Workload
 </li>
-<li><b>JQL (advanced)</b>, to type a query of your own. Any ORDER BY in it is ignored. Not for Version Workload
+<li><b>JQL</b>, to type a query of your own. Any ORDER BY in it is ignored. Not for Version Workload
 </li></ul>
 </li>
-<li>For the Timesheet and the Hours check, choose the dates. Quarters are calendar quarters. <b>Last 7 days</b> and <b>Last 30 days</b> end today and count today.
+<li>For the Overview, Timesheet, Hours check, Work logs and Insights, choose the <b>Dates</b>: a named range, or any two days on the calendar, or typed. Quarters are calendar quarters. <b>Last 7 days</b> and <b>Last 30 days</b> end today and count today. The arrows move to the dates before and after: a month moves by a month, a week by a week. <b>Today</b> goes to the week, month or other stretch of the same length that has today in it.
 </li>
 <li>Select <b>Show report</b>.
 </li></ol>
-<p>The settings under the report's title, such as rows, columns, sorting and time format, take effect at once without loading again. If you change something above the title, the page tells you the report is out of date until you select <b>Show report</b>.</p>
-<p>The page's address keeps your choices, so you can bookmark a report or send its link to a colleague. That includes a JQL query if you typed one. It leaves out the <b>People</b> filter, the person you opened in User Workload and anybody you hid in the Hours check, so nobody's account ID is ever put in an address.</p>
-<p><b>Time shown as</b> switches between decimal hours (<code>7.5h</code>) and Jira's own style (<code>1d 2h 30m</code>). Jira's style uses the hours per day and days per week set for your site.</p>
-<p><b>Include subtasks</b> is on by default. Every work item, including a subtask, counts once with its own time. Time on a subtask is not added to its parent as well.</p>
+<p>Changing the work items, the dates, a filter, a release, or <b>Work items: unresolved only</b> needs <b>Show report</b>; the page tells you when what you see is out of date. The arrows, and rows or columns by a field of your team's, load by themselves. Everything else, such as sorting and time format, takes effect at once.</p>
+<p><b>More</b> holds the choices you change once in a while:</p>
+<ul>
+<li><b>Time shown as</b> switches between decimal hours (<code>7.5h</code>), Jira's own style (<code>1d 2h 30m</code>) and hours and minutes (<code>7:30</code>). Jira's style uses the hours per day and days per week set for your site.
+</li>
+<li><b>Week starts</b> on Monday or Sunday.
+</li>
+<li><b>Include subtasks</b> is on by default. Every work item, including a subtask, counts once with its own time. Time on a subtask is not added to its parent as well.
+</li></ul>
+<p>The page's address keeps your choices, so you can bookmark a report or send its link to a colleague. That includes a JQL query if you typed one, and the values you filter by. It leaves out everything that names a person: the <b>People</b> filter, a filter on an assignee or another person, the person you opened in User Workload or whose week you opened, and anybody you hid in the Hours check. So nobody's account ID is ever put in an address, and a reload forgets those choices.</p>
+<p>Links, saved views and dashboard gadgets made in an earlier version still open what they did.</p>
+<h3 id="rows">Rows</h3>
+<p>The Timesheet's rows are labels in order, up to three. <b>Add a level</b> adds one inside the last. Open a label to change it or to move it earlier or later; the cross takes it away. A row is always the sum of the rows inside it, at every level. The arrows beside the rows open and close them, and <b>Open all rows</b> and <b>Close all rows</b> do it for all.</p>
+<figure>
+  <a href="img/38-shaping-a-report.png"><img src="img/38-shaping-a-report.png" width="1840" height="900" loading="lazy" alt="Three levels of rows: customer, a field this team added to Jira, then person, then work item. The filter leaves stories and bugs."></a>
+  <figcaption>Three levels of rows: customer, a field this team added to Jira, then person, then work item. The filter leaves stories and bugs.</figcaption>
+</figure>
+<p>Rows can be people, spaces, parents or epics, work items, work types, statuses, releases, labels or components, or one of your team's own fields.</p>
+<h3 id="your-team-s-own-fields">Your team's own fields</h3>
+<p>Fields your team added to Jira (custom fields) can be rows, filters and columns. The list is read from Jira when you open it, and has a search.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Kind of field</th><th scope="col">Rows</th><th scope="col">Filter</th><th scope="col">Column</th></tr></thead>
+<tbody>
+<tr><td>One choice, several choices, labels, one person, sprint</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>A choice inside a choice</td><td>yes, both parts</td><td>no</td><td>yes</td></tr>
+<tr><td>Number, short text, date, date and time</td><td>no</td><td>no</td><td>yes</td></tr>
+</tbody>
+</table></div>
+<p>Other kinds are not offered. A work item with several values is in one row that names them all, and its time is counted once. A work item with none is under "No", then the field's name.</p>
+<h3 id="filters">Filters</h3>
+<p><b>Add filter</b> offers work type, status, label, component, release, parent or epic, assignee, and your team's own fields. Tick one value or several; any of them will do. Several filters must all be true. Each filter is a button that says what it is set to, with a cross to clear it, and <b>Clear all</b> clears everything that narrows the report.</p>
+<p>A filter is a condition in the query that Jira is asked. The report is the same as if you had typed the condition into JQL, and fewer work items are read. Filters work in the Timesheet, Hours check, Work logs, Insights, Time Tracking and User Workload.</p>
+<h3 id="finding-and-counting">Finding and counting</h3>
+<p><b>Find in this table</b> hides the rows that do not hold the text. It changes nothing but the screen: <b>the totals stay those of the whole report,</b> and the line beside the box says so. With nothing typed, that line counts what is listed, such as "96 work logs on 38 work items".</p>
+<h3 id="columns">Columns</h3>
+<p>In Time Tracking by work item, in Work logs, and in a Timesheet whose innermost rows are work items, <b>Columns</b> opens a list to tick: status, assignee, priority, parent, labels, components, release, the estimates, and your team's own fields. The arrows in it change the order. At most 20.</p>
+<h3 id="tables">Tables</h3>
+<p>Select a column's heading to sort by it, and again to turn the order round. An arrow shows which way. Downloads follow the order on screen. Headings, totals and the first column stay in view while you scroll. The row and the column of the figure you are at are marked. Long tables show 200 rows at first, with a button for more; the totals are always for all of them.</p>
+<h3 id="charts">Charts</h3>
+<p><b>Table</b>, <b>Chart</b> and <b>Both</b> choose how a report is drawn, and the app remembers it.</p>
+<ul>
+<li>A chart is drawn from the same figures as its table and adds up to the same total.
+</li>
+<li>Point at a bar, or reach it with Tab and the arrow keys, for its exact figure and what it is part of. Select it to list what is behind it. A work item's own bar in Time Tracking opens the work item in Jira.
+</li>
+<li>Where there are many names, the five largest have a colour and a name of their own and the rest are drawn together as "others". Charts with a bar for each row show 25 at first, with a button for more; the rows left out are named with their total.
+</li>
+<li>From 15 columns up, a line joins the tops of the columns to show how the total moves.
+</li>
+<li>When there is only one figure, or everything is zero, you get a sentence instead of a chart.
+</li>
+<li>Settings can print the figures on charts of columns, where there is room.
+</li></ul>
+<h3 id="what-the-colours-mean">What the colours mean</h3>
+<p>A colour that judges something always comes with a sign and a word.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Where</th><th scope="col">Word</th><th scope="col">Colour</th><th scope="col">When</th></tr></thead>
+<tbody>
+<tr><td>Hours expected</td><td>met</td><td>green</td><td>At least the hours expected were logged</td></tr>
+<tr><td></td><td>short</td><td>red</td><td>Some time, but less than expected</td></tr>
+<tr><td></td><td>nothing logged</td><td>red outline</td><td>No time at all on a working day</td></tr>
+<tr><td>Estimates</td><td>over</td><td>red</td><td>Time spent plus remaining is more than the original estimate</td></tr>
+<tr><td></td><td>close</td><td>amber</td><td>Not over, no more than a tenth of the original estimate is left between them, and some time has been logged</td></tr>
+<tr><td></td><td>under</td><td>green</td><td>More than a tenth is left</td></tr>
+<tr><td></td><td>not started</td><td>grey</td><td>Exactly on, or close to, the estimate, with no time logged yet</td></tr>
+<tr><td></td><td>no estimate</td><td>grey</td><td>There is no original estimate to compare with</td></tr>
+</tbody>
+</table></div>
+<p>Days still to come, days that are not working days, and reports that are incomplete are not judged. The colours of people, spaces and other names, in charts and in the calendar, only tell them apart.</p>
+<p>A work item's <b>status</b> has the colour Jira gives its kind: grey for to do, blue for in progress, green for done. The small square before a work item's key is its <b>work type</b>.</p>
+<h3 id="people-s-pictures">People's pictures</h3>
+<p>A person's Jira picture stands beside their name. Somebody without a picture that Atlassian holds has their initials on a coloured disc instead. "Unknown user" has a plain one.</p>
 <h3 id="saved-views">Saved views</h3>
 <p><b>Saved views</b> keeps your current choices under a name you type, so you can open them again. A view holds what the page address holds, not the figures. Views are kept <b>in this browser only</b>: nobody else sees them, and they do not follow you to another computer. You can keep up to 50.</p>
-</div>
-<h2 id="the-reports">The reports</h2>
-<div class="text">
+<h2 id="the-parts-in-detail">The parts in detail</h2>
+<h3 id="overview">Overview</h3>
+<p>It answers a team lead's questions for the dates and work items you choose, on one page. Each part has a button that opens the full report over the same dates and work items.</p>
+<figure>
+  <a href="img/14-overview.png"><img src="img/14-overview.png" width="1840" height="900" loading="lazy" alt="A team of six, of whom six hours a day are expected."></a>
+  <figcaption>A team of six, of whom six hours a day are expected.</figcaption>
+</figure>
+<div class="table"><table>
+<thead><tr><th scope="col">Part</th><th scope="col">What it shows</th><th scope="col">How it is worked out</th></tr></thead>
+<tbody>
+<tr><td>The sentence at the top</td><td>Time logged, of the hours expected</td><td>Every work log in the dates. The hours expected are those of the Hours check: each person listed there, times the working days up to and including today, times the hours for a day</td></tr>
+<tr><td>Time by day</td><td>How the time was spread, split by space, with a line across each day at what everybody together was expected to log</td><td>The Timesheet's figures. If the dates cover more than 31 days, it shows weeks</td></tr>
+<tr><td>Busiest work items</td><td>Those with the most time in these dates. Up to eight, or all nine if there are nine</td><td>The Timesheet's figures by work item</td></tr>
+<tr><td>Hours by person</td><td>Who is short of the hours expected, biggest shortfall first. Up to ten people</td><td>The Hours check's figures and rules</td></tr>
+<tr><td>Most left to do</td><td>Remaining estimate for each person. Up to ten people</td><td>The User Workload's figures. <b>Open work counts whatever its dates</b></td></tr>
+<tr><td>Past the estimate</td><td>Open work items whose time spent and remaining come to more than their original estimate, furthest past first. Up to six</td><td>Time Tracking's figures, for unresolved work items. Whatever their dates</td></tr>
+</tbody>
+</table></div>
 <h3 id="timesheet">Timesheet</h3>
 <p>Shows time logged, by day, week or month.</p>
-</div>
-<figure class="wide shot">
-  <a href="img/7-timesheet-work-logs.png"><img src="img/7-timesheet-work-logs.png" width="1840" height="900" loading="lazy" alt="A figure opened to the work logs behind it, with their comments."></a>
-  <figcaption>A figure opened to the work logs behind it, with their comments.</figcaption>
+<figure>
+  <a href="img/7-timesheet-work-logs.png"><img src="img/7-timesheet-work-logs.png" width="1840" height="900" loading="lazy" alt="One figure opened to the work logs behind it, with their comments."></a>
+  <figcaption>One figure opened to the work logs behind it, with their comments.</figcaption>
 </figure>
-<div class="text">
 <ul>
-<li><b>Rows</b> can be people, spaces, parents or epics, work items, work types, statuses, releases, labels or components. With <b>then by</b> you choose a second level: open a row to see the rows inside it, or use <b>Open all rows</b>. A row is always the sum of the rows inside it.
-</li>
 <li>"Parent or epic" means the work item directly above: for a story that is usually its epic, for a subtask it is the story. Time on work items with nothing above them is under <b>No parent</b>.
 </li>
 <li><b>Several labels, components or releases.</b> A work item with several is in one row that names them all, such as <code>backend, urgent</code>. Its time is counted once. Labels, components, releases, statuses and work types with the same name in different spaces share a row; choose <b>Space</b> as the first level to keep them apart.
 </li>
-<li><b>Status</b> is the work item's status now, not when the time was logged.
+<li><b>Status</b> is the work item's status now, not when the time was logged. The same is true of your team's own fields.
 </li>
-<li>A work log belongs to the day it <b>started</b>, with its whole length, even if the work ran past midnight. Days follow the time zone in your Jira profile, which is named at the bottom of the page.
+<li>A work log belongs to the day it <b>started</b>, with its whole length, even if the work ran past midnight.
 </li>
 <li>Columns at the ends of the range count only the days inside the range.
 </li>
@@ -213,57 +443,86 @@
 </li>
 <li><b>People</b> limits the report to some people. The list comes from the work logs that were loaded.
 </li></ul>
+<p><b>Its chart:</b> a column for each day, week or month, split by the first level of rows, and a ring that shows the split over the whole range.</p>
 <p>Someone whose name Jira hides is shown as <b>Unknown user</b>. If there are several, they are numbered and never merged.</p>
 <h3 id="hours-check">Hours check</h3>
 <p>Shows who has logged less than expected, including people who logged nothing.</p>
-</div>
-<figure class="wide shot">
-  <a href="img/11-hours-check.png"><img src="img/11-hours-check.png" width="1840" height="900" loading="lazy" alt="Hours logged against six expected each working day."></a>
-  <figcaption>Hours logged against six expected each working day.</figcaption>
+<figure>
+  <a href="img/19-hours-check-chart.png"><img src="img/19-hours-check-chart.png" width="1840" height="900" loading="lazy" alt="Hours logged against the hours expected, and a box for each day."></a>
+  <figcaption>Hours logged against the hours expected, and a box for each day.</figcaption>
 </figure>
-<div class="text">
 <ul>
 <li><b>Who is listed:</b> everyone with a work log in the dates you chose, and everyone with one in the 28 days before, in the same work items. Somebody who has never logged time in Jira cannot be known to the app.
 </li>
-<li><b>Expected</b> is the hours for a working day times the working days up to and including today. Days still to come are not counted, so a week in progress is not shown as short for them.
+<li><b>Expected</b> is the hours for a working day times the working days up to and including today. Days still to come are not counted, so a week in progress is not shown as short for them. The app starts from your site's working hours and Monday to Friday; the <b>Expected</b> button changes both, here, in the Overview, in My time and in Insights.
 </li>
 <li>On a working day, too little time is marked <b>short</b> and none at all <b>nothing logged</b>. If the dates cover more than 31 days, the columns are weeks and the marks are for the whole week.
 </li>
 <li><b>Total logged</b> counts all time in the dates, including weekends and any time logged for days to come. <b>Difference</b> is total logged minus expected. The biggest shortfall comes first.
 </li>
-<li><b>Hide</b> leaves a person out of the table and the totals until you load the report again.
+<li>Point at a name for two buttons: a calendar opens that person's week, and a crossed-out eye hides them from the table, the chart and the totals until you load the report again.
 </li></ul>
+<p><b>Its chart:</b> a bar for each person with a line at the hours expected, and a small box for each day: full when met, half full when short, empty when nothing was logged.</p>
 <p>The app does not know about holidays, leave or part-time hours. Look at the reason before you draw a conclusion about a person.</p>
 <p>If the report is incomplete, no day is marked and no difference is shown, because the missing time may be in the part that was not read.</p>
+<h3 id="work-logs">Work logs</h3>
+<p>Every work log in the dates and work items you choose, one in each row: day, start, person, space, work item, comment and time.</p>
+<figure>
+  <a href="img/35-work-logs.png"><img src="img/35-work-logs.png" width="1840" height="900" loading="lazy" alt="Every work log of the week, in groups by person."></a>
+  <figcaption>Every work log of the week, in groups by person.</figcaption>
+</figure>
+<ul>
+<li><b>Its total is the Timesheet's total</b> for the same work items, dates, filters and people.
+</li>
+<li><b>Group by</b> puts the rows in groups by day, by anything that can be a row of the Timesheet, or by your team's own fields. Each group has its own total, and the groups add up to the whole.
+</li>
+<li>It only reads. A row of your own has a button that opens it in My time, where you can change it.
+</li></ul>
+<h3 id="insights">Insights</h3>
+<p>Where the time went, over a longer stretch: the last 30 days by week, until you choose otherwise. It has its own dates and columns; the reports keep theirs.</p>
+<figure>
+  <a href="img/36-insights.png"><img src="img/36-insights.png" width="1840" height="900" loading="lazy" alt="Four weeks, split by space."></a>
+  <figcaption>Four weeks, split by space.</figcaption>
+</figure>
+<div class="table"><table>
+<thead><tr><th scope="col">Part</th><th scope="col">What it shows</th><th scope="col">How it is worked out</th></tr></thead>
+<tbody>
+<tr><td>The sentence at the top</td><td>Time logged, by how many people, on how many work items, in how many work logs</td><td>Counts of what the Timesheet shows for the same choices</td></tr>
+<tr><td>Time by week, day or month</td><td>The time in each, split by space, person, work type or status</td><td>The Timesheet's figures</td></tr>
+<tr><td>Where the time went</td><td>The same total by the same split, each part with its time and its share</td><td>The Timesheet's totals. A share is rounded to a whole percent, so shares may not add up to exactly 100</td></tr>
+<tr><td>Logged against expected, week by week</td><td>For each week, the time logged by everybody together, and the hours expected of them</td><td>The Hours check for all the dates, added up by week. <b>Who is listed is decided once, for the whole range,</b> so the weeks add up to the Hours check for the same dates</td></tr>
+</tbody>
+</table></div>
+<p><b>Bars</b>, <b>Line</b> and <b>Ring</b> choose how a chart is drawn, where that kind of chart is honest: a line over time, a ring for parts of a whole. <b>Show the table</b> puts the figures under any chart. Select a part of a chart to list the work logs behind it. It covers up to 99 weeks.</p>
 <h3 id="time-tracking">Time Tracking</h3>
 <p>Compares estimates with time spent for a space, a release, a saved filter or a query.</p>
-</div>
-<figure class="wide shot">
-  <a href="img/13-time-tracking-by-assignee.png"><img src="img/13-time-tracking-by-assignee.png" width="1840" height="900" loading="lazy" alt="Estimates added up by assignee, with one person opened."></a>
-  <figcaption>Estimates added up by assignee, with one person opened.</figcaption>
+<figure>
+  <a href="img/20-time-tracking-chart.png"><img src="img/20-time-tracking-chart.png" width="1840" height="900" loading="lazy" alt="Time spent and remaining against each original estimate. What is past it is striped."></a>
+  <figcaption>Time spent and remaining against each original estimate. What is past it is striped.</figcaption>
 </figure>
-<div class="text">
 <ul>
 <li><b>Against estimate</b> is the original estimate minus (time spent plus remaining). Above zero means under the estimate; below zero means over it. The percentage is of the original estimate.
 </li>
-<li>A work item with no original estimate shows <b>no estimate</b> and is left out of the against-estimate total. The table says how many were left out.
+<li>A work item with no original estimate shows <b>no estimate</b> and is left out of the against-estimate total. The page says how many were left out.
 </li>
 <li><b>Progress</b> is time spent divided by (time spent plus remaining). It is blank when both are zero.
 </li>
-<li><b>Rows</b> can be work items, or the same figures added up by <b>assignee</b>, <b>parent or epic</b>, <b>release</b>, <b>status</b> or <b>work type</b>. Open a row to see its work items. The totals are the same whichever you choose.
+<li><b>Rolled up</b> adds the same figures up by <b>assignee</b>, <b>parent or epic</b>, <b>release</b>, <b>status</b> or <b>work type</b>. Open a row to see its work items. The totals are the same whichever you choose.
+</li>
+<li>A row that adds up several work items is judged, like its against-estimate figure, by the work items that have an original estimate. Time logged on the others does not turn <b>not started</b> into <b>close</b>. The table and the chart say the same word for it.
 </li>
 <li><b>Assignee</b> is the person assigned now, who may not be the person who logged the time.
 </li>
 <li>A work item with several releases is in one row that names them all.
 </li></ul>
+<p><b>Its chart:</b> first how many work items are over, close to, under and without an estimate; select a count to list them. Then a bar for each row: time spent, then remaining, with a line at the original estimate and anything past it striped in red. A group's bar covers its work items that have an original estimate. Time on the others is written beside the bar, as in <code>+9.5h without estimate</code>, so the two together are the row's time spent and remaining.</p>
+<p>If the report is incomplete, groups and totals are not judged. A single work item still is, because its own figures are whole.</p>
 <h3 id="user-workload">User Workload</h3>
 <p>Shows open work items and remaining time for each person.</p>
-</div>
-<figure class="wide shot">
-  <a href="img/2-user-workload.png"><img src="img/2-user-workload.png" width="1840" height="900" loading="lazy" alt="The whole team, with unassigned work in its own row."></a>
-  <figcaption>The whole team, with unassigned work in its own row.</figcaption>
+<figure>
+  <a href="img/21-user-workload-chart.png"><img src="img/21-user-workload-chart.png" width="1840" height="900" loading="lazy" alt="Remaining estimate for each person, with unassigned work last."></a>
+  <figcaption>Remaining estimate for each person, with unassigned work last.</figcaption>
 </figure>
-<div class="text">
 <ul>
 <li>A work item is open while its <b>resolution is empty</b>. A work item in a "Done" column that has no resolution still counts as open.
 </li>
@@ -273,104 +532,150 @@
 </li>
 <li>Select a person to see their work by space. Select a count to list the work items.
 </li></ul>
+<p><b>Its chart:</b> a bar of remaining estimate for each person, most first. Unassigned work is striped and comes last, whatever its size.</p>
 <h3 id="version-workload">Version Workload</h3>
-<p>The same figures for the open work items in one release, with the release date. A work item is included when the release is one of its fix versions.</p>
-</div>
-<figure class="wide shot">
-  <a href="img/4-version-workload.png"><img src="img/4-version-workload.png" width="1840" height="900" loading="lazy" alt="One release, with its release date."></a>
-  <figcaption>One release, with its release date.</figcaption>
-</figure>
+<p>The same figures for the open work items in one release, with the release date and how many days are left. A work item is included when the release is one of its fix versions.</p>
+<h2 id="settings">Settings</h2>
+<p>Settings are kept in this browser only. They change how things are shown and what the form starts with, never a figure.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Page</th><th scope="col">What is there</th></tr></thead>
+<tbody>
+<tr><td><b>General</b></td><td>How time is shown, the first day of the week, which part opens first, roomy or compact rows</td></tr>
+<tr><td><b>Hours expected</b></td><td>Hours for a working day, and the working days</td></tr>
+<tr><td><b>Logging time</b></td><td>Your usual start, the remaining estimate, time as an amount or as a from and a to, Add another, how the timer is rounded</td></tr>
+<tr><td><b>Tables and charts</b></td><td>The total column first or last, figures printed on charts, the hours the calendar shows</td></tr>
+<tr><td><b>Kept in this browser</b></td><td>Everything the app keeps there, by name and value, with one button to clear it all</td></tr>
+<tr><td><b>About</b></td><td>The version, the contact address, and what the app can change in Jira</td></tr>
+</tbody>
+</table></div>
 <h2 id="dashboard-gadget">Dashboard gadget</h2>
-<div class="text">
-<p>Choose one report in the gadget's settings: a timesheet summary, the Hours check, User Workload, Version Workload or Time Tracking totals. The gadget shows up to 10 rows. Its total always covers all of them. <b>Open full report</b> opens the same report on its own page. Time cannot be entered in the gadget.</p>
-</div>
+<p>Choose one report in the gadget's settings (a timesheet summary, the Hours check, User Workload, Version Workload or Time Tracking totals) and whether it shows as a <b>chart</b> or a <b>table</b>. The gadget shows up to 10 rows. Its total always covers all of them. It names the dates it covers, because "this week" depends on the day your week starts. <b>Open full report</b> opens the same report on its own page. Time cannot be logged in the gadget, and it has no timer.</p>
+<p>A gadget added before charts existed goes on showing its table until you change its settings.</p>
 <h2 id="downloads">Downloads</h2>
-<div class="text">
-<p>Every report downloads as <b>CSV</b> and as <b>Excel (.xlsx)</b>, with the same rows and the same values.</p>
+<p><b>Export</b>, beside the report's title, saves a report as <b>CSV</b> or as <b>Excel (.xlsx)</b>, with the same rows and the same values.</p>
 <ul>
-<li><b>Download CSV</b> and <b>Download Excel</b> save the table on screen, including any rows not drawn yet. A Timesheet with two levels has one line for each innermost row, with both names in front, so that a spreadsheet can regroup them.
+<li><b>CSV</b> and <b>Excel</b> save the table, including any rows not drawn yet, whether or not the table is showing. A Timesheet with two or three levels has one line for each innermost row, with all its names in front, so that a spreadsheet can regroup them.
 </li>
-<li><b>Download work logs</b>, on the Timesheet and the Hours check, saves one line for each work log, with its comment.
+<li><b>Work logs as CSV</b> or <b>as Excel</b>, on the Timesheet and the Hours check, saves one line for each work log, with its comment. <b>Export</b> in Work logs saves the same file.
 </li>
-<li><b>Download work items</b>, on a rolled-up Time Tracking, saves one line for each work item, with its group in front.
+<li><b>Work items as CSV</b> or <b>as Excel</b>, on a rolled-up Time Tracking, saves one line for each work item, with its group in front.
 </li>
 <li>The Hours check file has two extra columns that count each person's short days and days with nothing logged.
+</li>
+<li><b>Columns you added</b> come after the standard ones. With none added, a file is the same as in earlier versions.
+</li>
+<li>What you typed in <b>Find in this table</b> does not change a file.
 </li></ul>
+<p>The Overview, Insights and My time have no download. The figures of the first two are in the reports they are made from.</p>
 <p>Times are decimal hours with up to four decimals, so a column added up in a spreadsheet agrees with the report's total to within the last decimal. The screen shows two decimals. Each figure is rounded only when it is shown, so figures on screen can differ from their total by a hundredth or so. Dates are written as <code>2026-12-24</code>.</p>
 <p>Nothing in a file can run as a formula. In CSV files, text that begins with a character a spreadsheet would treat as a formula, such as <code>=</code>, is given a leading apostrophe. In Excel files such text is stored as text and needs none. An Excel cell holds at most 32,767 characters; a longer comment is cut there, and is whole in the CSV file.</p>
-</div>
 <h2 id="if-a-report-is-incomplete">If a report is incomplete</h2>
-<div class="text">
-<p>A report reads at most <b>5,000 work items</b>. If there are more, it stops, says <b>This report is incomplete</b>, and labels its totals <b>Loaded so far (incomplete)</b>. Choose fewer spaces or a shorter range. Downloads from an incomplete report say so in the first line and in the file name.</p>
-<p>If something fails, the app shows no figures at all rather than a total with something missing.</p>
-</div>
+<p>A report reads at most <b>5,000 work items</b>. If there are more, it stops, says <b>This report is incomplete</b>, labels its totals <b>Loaded so far (incomplete)</b> and its charts <b>Incomplete</b>. Choose fewer spaces, a shorter range or a filter. Downloads from an incomplete report say so in the first line and in the file name.</p>
+<p>The Overview reads twice, once for time and once for open work, up to 5,000 work items each. It says which of the two is incomplete.</p>
+<p>If something fails, the app shows no figures and no chart at all rather than a total with something missing.</p>
+<h2 id="keyboard">Keyboard</h2>
+<ul>
+<li><b>Buttons with a small arrow</b> open with Enter, the space bar or the down arrow. In a list, the arrow keys, Home and End move, typing a letter jumps, Enter chooses. Escape closes and changes nothing.
+</li>
+<li><b>Charts</b> take one press of Tab. The arrow keys move between their parts, Enter opens one, Escape puts its note away.
+</li>
+<li><b>A calendar for picking a date:</b> arrow keys by day and week, Home and End to the ends of the week, Page Up and Page Down by month, Enter to pick.
+</li>
+<li><b>My time, the week:</b> the arrow keys, Home and End move around the days. Enter opens a day. In an empty one, typing a number starts a time and Enter saves it.
+</li>
+<li><b>My time, the calendar:</b> one press of Tab reaches it. Left and right move between days, up and down between a day's blocks and its plus, Home and End to the first and the last. Enter opens.
+</li>
+<li><b>The form:</b> Enter saves, except in the comment, where Ctrl (or Command) and Enter does. Escape closes the form and saves nothing.
+</li>
+<li><b>Rows as labels</b> are moved with <b>Move earlier</b> and <b>Move later</b> in the label's own menu. Nothing in the app needs dragging.
+</li></ul>
+<p>If your system asks for less motion, nothing in the app moves.</p>
 <h2 id="why-a-figure-might-differ-from-what-you-expect">Why a figure might differ from what you expect</h2>
-<div class="text">
 <ul>
 <li><b>Very recent changes.</b> Jira's search can take a short while to notice a change. Wait a minute and load again. My time reads the work items you have just changed directly, so your own changes show there at once.
 </li>
-<li><b>Work logs you cannot see.</b> A work log can be restricted to a group or role. The Timesheet and the Hours check show only the work logs Jira lets you see, while Jira still includes the hidden ones in the work item's time spent, which Time Tracking uses. So the reports can differ for you. If Jira says a work item has more work logs than it hands over, the report says it is incomplete.
+<li><b>Weeks that start on another day.</b> "This week" from Monday and from Sunday are different days. Every report and the gadget name the dates they cover.
+</li>
+<li><b>Work logs you cannot see.</b> A work log can be restricted to a group or role. The reports of time show only the work logs Jira lets you see, while Jira still includes the hidden ones in the work item's time spent, which Time Tracking and the panel on a work item use. So they can differ for you. If Jira says a work item has more work logs than it hands over, the report says it is incomplete.
+</li>
+<li><b>A colleague's week</b> covers every work item you can see. Their row in a report covers only what the report was limited to.
 </li>
 <li><b>Archived spaces.</b> Jira's search leaves them out, so the reports do too.
 </li>
 <li><b>Time recorded in another app</b> appears only if that app also saves it as a Jira work log.
 </li></ul>
-</div>
 <h2 id="limits">Limits</h2>
-<div class="text">
 <p>This version does not:</p>
 <ul>
-<li>enter time for somebody else, or in bulk, or by copying a week
+<li>log time for somebody else, in bulk, or by copying a week
 </li>
-<li>run a timer
+<li>log time by itself, or suggest entries from a calendar outside Jira
 </li>
-<li>let you type a time straight into the My time table; a day is opened first
+<li>run several timers at once, or carry a timer to another browser
 </li>
-<li>handle approvals, rates or invoices
+<li>move or stretch an entry in the calendar by dragging
 </li>
-<li>know about holidays, leave or part-time hours
+<li>handle approvals, closed periods, rates, costs or invoices
+</li>
+<li>know about holidays, leave, part-time hours or different hours on different weekdays
+</li>
+<li>add fields of its own to a work log
 </li>
 <li>limit a report to a Jira group
 </li>
 <li>read other apps' data, such as Tempo's
 </li>
-<li>send reports or reminders by email
+<li>send reports or reminders by email, or to Google Sheets
 </li>
-<li>share saved views between people, other than by sending a link
+<li>share saved views between people, other than by sending a link, or keep reports on a server
 </li>
-<li>draw charts beyond the progress bars
+<li>keep a list of favourite work items
+</li>
+<li>save a chart as a picture
 </li>
 <li>run on Jira Data Center
 </li></ul>
 <p>It is in English only. It has been tested in Chrome and Edge. Its first version was also tried in Firefox.</p>
 <p>Atlassian limits how much an app may read from Jira each hour. If that limit is reached, a report shows an error, never partial figures, and works again when the hour turns.</p>
-</div>
 
-  <h2 id="support">Support</h2>
-  <div class="text">
-    <p>Write to <b>syntaxwright@amosinnovations.com</b>. Say which page you were using and what you expected to see. We aim to answer within three business days. Please do not send passwords or confidential work item text.</p>
+    <h2 id="support">Support</h2>
+    <p>Write to <a href="mailto:syntaxwright@amosinnovations.com">syntaxwright@amosinnovations.com</a>. Say which page you were using and what you expected to see. We aim to answer within three business days. Please do not send passwords or confidential work item text.</p>
     <p>If a figure disagrees with Jira, that is the report we most want: tell us the work item and the two figures.</p>
-  </div>
 
-  <h2 id="privacy">Privacy statement</h2>
+    <h2 id="privacy">Privacy statement</h2>
 <div class="legal">
-<p>Last updated: 24 December 2026</p>
-<p><b>Short version: the app keeps nothing and sends nothing outside Atlassian. What it shows is read from your Jira site in your own browser, with your own permissions. The one thing it changes is your own work logs, which it saves in your Jira site when you press Save.</b></p>
+<p>Last updated: 29 December 2026</p>
+<p><b>Short version: the app has no server, keeps none of your Jira data, and sends nothing outside Atlassian. What it shows is read from your Jira site in your own browser, with your own permissions. The one thing it changes is your own work logs, at your own press. Your browser keeps your display settings, the views you save, and a running timer, and one button clears them.</b></p>
 <h3>What the app does with data</h3>
 <ul>
-<li><b>What it reads.</b> Work items, their estimates, work logs and work log comments, labels, components, statuses, spaces, releases, your saved filters, the names of the people on them, your own account ID, time zone and language, what you are allowed to do with work logs, and your site's time tracking settings. Your browser asks Jira for these as you, so you see only what Jira already lets you see.
+<li><b>What it reads.</b> Work items with their type, status and estimates; work logs and their comments; labels, components, spaces, releases and your saved filters; the names of the people on them and the address of each person's Jira picture; the names, options and values of your team's own fields, when a report uses them; and the values Jira suggests when you set a filter. For people, that last answer can hold an email address after the name: the app cuts it off before showing the name and keeps nothing of it. It also reads your own account ID, time zone and language, what you are allowed to do with work logs, and your site's time tracking settings. Your browser asks Jira for these as you, so you see only what Jira already lets you see.
 </li>
-<li><b>What it changes.</b> On the My time page you can add, change and delete your own work logs. Each is sent to your Jira site when you press Save or confirm a delete, one at a time, and is then kept by Jira like any other work log. The app changes nothing else in Jira, and never anybody else's work logs. Jira may email people who watch the work item, as it does for any work log.
+<li><b>What it changes.</b> You can add, change and delete your own work logs, from any page of the app and from its panel on a work item. Three presses do it, one change for each: <b>Save</b>, Enter on a time you typed into an empty day of your own week, and confirming a delete. The work log is sent to your Jira site and kept there like any other. The timer never logs anything by itself. The app changes nothing else in Jira, and never anybody else's work logs. Jira may email people who watch the work item, as it does for any work log.
 </li>
-<li><b>Storage.</b> None. The app has no database, no files and no server of its own.
+<li><b>A colleague's week.</b> When you open one, the app asks Jira for that person's work logs that you are allowed to see. Whose week you opened is not kept, and not put in the page's address.
 </li>
-<li><b>Sending.</b> Nothing is sent outside Atlassian: no analytics, no telemetry, no error reports, no advertising, and no scripts, fonts or images from other sites.
+<li><b>Storage.</b> None on any server. The app has no database, no files and no server of its own.
 </li>
-<li><b>Your browser.</b> It remembers eight display settings (rows, second-level rows, columns, first day of the week, time format, expected hours, working days, and whether My time was the last page you used) and up to 50 views you choose to save. A saved view is the name you type and what the page's address holds. A page's address holds the choices you made (the page, Jira's numeric IDs for spaces, a release, a filter and work items you added, dates, display choices and any JQL you typed) and never a person's name, an account ID, or anything typed into the time form. Like any address, it stays in your browser's history.
+<li><b>Sending.</b> Nothing is sent outside Atlassian: no analytics, no telemetry, no error reports and no advertising. Scripts and fonts come with the app, from Atlassian. People's pictures are loaded by your browser from Atlassian's own avatar service, as Jira loads them. Where Jira gives the address of a picture somewhere else, the app does not load it and shows initials.
 </li>
-<li><b>Dashboard gadgets.</b> A gadget's settings (the report, a named date range, first day of the week, time format, expected hours and working days, and numeric IDs for spaces and a release) are saved by Jira with the dashboard.
+<li><b>On a work item's page.</b> Until you open the app's panel, only its icon is loaded, and nothing is read.
+</li></ul>
+<h3>What your browser keeps</h3>
+<p>Three things, in the browser you are using and nowhere else. In the app, <b>Settings</b>, then <b>Kept in this browser</b>, shows them exactly as they stand, and <b>Clear it all</b> removes them.</p>
+<ul>
+<li><b>Display settings.</b> Twenty-five of them: how time is shown, the first day of the week, the hours expected, how the calendar looks, what the form starts with, and the like.
 </li>
-<li><b>Downloads.</b> A CSV or Excel file is made in your browser and saved to your computer. What happens to it after that is up to you.
+<li><b>Saved views,</b> up to 50, if you make any: the name you type, and what the page's address holds.
+</li>
+<li><b>A timer,</b> while there is one: the work item's number and key, when it was started, the seconds counted, whether it is running, and which Jira site it belongs to. If you use the app on more than one Jira site, there can be one for each. It is not tied to a person, so somebody else who uses the same browser and the same Jira site sees it. It is gone once its time is logged or you discard it.
+</li></ul>
+<p>The app puts no person's name, account ID or picture into any of these, and no work item's summary, no comment, and nothing you type into the form for time.</p>
+<p><b>The page's address</b> holds the choices you made: the part of the app, Jira's numeric IDs for spaces, a release, a filter, work items you added and your team's own fields, dates, columns, the values you filter by (such as a status or a label), and any JQL you typed. The app leaves out everything that names a person, such as a filter on people; a JQL query stays as you typed it. Like any address, it stays in your browser's history, and anybody you send it to can read it.</p>
+<h3>Dashboard gadgets and downloads</h3>
+<ul>
+<li><b>A gadget's settings</b> are saved by Jira with the dashboard: the report, table or chart, a named date range, first day of the week, time format, expected hours and working days, and numeric IDs for spaces and a release.
+</li>
+<li><b>A download</b> is made in your browser and saved to your computer. What happens to it after that is up to you.
 </li></ul>
 <h3>What we receive as the seller</h3>
 <ul>
@@ -383,14 +688,14 @@
 <h3>Your choices</h3>
 <p>You can ask what we hold about you (emails you sent us, and Atlassian's sales records), and ask us to correct or delete it, by writing to the address below. The app holds none of your Jira data, so questions about that data go to your own Jira administrator.</p>
 <h3>Changes</h3>
-<p>If this statement changes, the date at the top changes with it, and anything that matters is noted on this page.</p>
+<p>If this statement changes, the date at the top changes with it, and anything that matters is noted on this page. The statement of 29 December 2026 is the first to describe version 1.3: the timer, the panel on a work item, people's pictures and your team's own fields are new in it.</p>
 <h3>Contact</h3>
 <p>Amos Innovations, LLC, Georgia, USA. syntaxwright@amosinnovations.com</p>
 </div>
 
-  <h2 id="terms">Customer terms</h2>
+    <h2 id="terms">Customer terms</h2>
 <div class="legal">
-<p>Last updated: 24 December 2026</p>
+<p>Last updated: 29 December 2026</p>
 <p>These terms are an agreement between the organisation that installs the app ("you") and Amos Innovations, LLC, which sells software under the name Syntaxwright ("we"). By installing or using the app you accept them. Atlassian is not a party to them.</p>
 <h3>1. What you may do</h3>
 <p>While you have a subscription to the app through Atlassian Marketplace, including the free tier, the people on your Jira Cloud site may use it on that site for your organisation's own work.</p>
@@ -407,9 +712,9 @@
 <li>Interfere with the app or with Atlassian's platform.
 </li></ul>
 <h3>4. Your data</h3>
-<p>The app reads your Jira data in your users' browsers in order to show reports. On the My time page it also saves a user's own work logs in your Jira site, when that user presses Save or confirms a delete; it changes nothing else. It does not store your data and does not send it outside Atlassian. The privacy statement on this page says exactly what is read and what is kept. Your data stays yours. Because we never receive or hold your Jira data, we do not process it on your behalf. If your organisation needs a data processing agreement all the same, write to us.</p>
+<p>The app reads your Jira data in your users' browsers in order to show it to them. It also saves a user's own work logs in your Jira site, from any page of the app or from its panel on a work item: when that user presses Save, presses Enter on a time typed into an empty day of their own week, or confirms a delete. It changes nothing else, and its timer never logs anything by itself. It does not store your data on any server and does not send it outside Atlassian. Each user's own browser keeps their display settings, saved views and timer. The privacy statement on this page says exactly what is read and what is kept. Your data stays yours. Because we never receive or hold your Jira data, we do not process it on your behalf. If your organisation needs a data processing agreement all the same, write to us.</p>
 <h3>5. The figures</h3>
-<p>Reports are worked out from what is recorded in Jira, by the rules described in the documentation on this page. The app is built to show a report as incomplete, or to show an error, instead of a partial total. Even so, you are responsible for decisions made from its figures, such as invoices and pay. Check important figures against Jira. Time entered in My time is saved in Jira at the user's own press, and each user is responsible for what they enter.</p>
+<p>Reports are worked out from what is recorded in Jira, by the rules described in the documentation on this page. The app is built to show a report as incomplete, or to show an error, instead of a partial total. Even so, you are responsible for decisions made from its figures, such as invoices and pay. Check important figures against Jira. Time is saved in Jira at the user's own press, whether it was typed or counted by the timer, and each user is responsible for what they save. The timer runs in one browser: clearing that browser's data ends it, and time it had counted and not yet saved is lost.</p>
 <h3>6. Support</h3>
 <p>Support is by email at syntaxwright@amosinnovations.com. We aim to answer within three business days. We do not promise a fix by a set time.</p>
 <h3>7. Changes and availability</h3>
@@ -427,12 +732,15 @@
 <h3>13. Contact</h3>
 <p>Amos Innovations, LLC, Georgia, USA. syntaxwright@amosinnovations.com</p>
 </div>
+  </main>
+</div>
 
-  <footer>
+<footer>
+  <div class="in">
     <p>Timesheet and Workload Reports for Jira is made and sold by Amos Innovations, LLC, Georgia, USA, under the name Syntaxwright. Contact: syntaxwright@amosinnovations.com.</p>
     <p>Jira and Atlassian are trademarks of Atlassian. This app is an independent product and is not affiliated with, endorsed by or sponsored by Atlassian.</p>
-    <p>Set in Source Serif 4 and JetBrains Mono. This page loads no scripts and nothing from other sites.</p>
-  </footer>
-</div>
+    <p>This page loads no scripts and nothing from other sites.</p>
+  </div>
+</footer>
 </body>
 </html>
