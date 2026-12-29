@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="110 92 1380 1380" role="img" aria-label="Syntaxwright">
+  <defs><linearGradient id="wing" gradientUnits="userSpaceOnUse" x1="967" y1="460" x2="140" y2="1234"><stop offset="0" stop-color="#fb9932"/><stop offset="1" stop-color="#e2561a"/></linearGradient></defs>
+  <polygon points="769.6,243.9 769.6,730.9 485.5,1258.6 160.8,1258.6" fill="url(#wing)"/>
+  <polygon points="830.4,304.8 1439.1,1319.4 1114.5,1319.4 830.4,791.8" fill="#b23c0e"/>
+</svg>

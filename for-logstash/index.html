@@ -9,88 +9,159 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  /* One left-aligned manual page. Text column 35rem; figures run wider. No brand colour:
-     the only colours are the ones the editor itself uses, red for errors and amber for warnings. */
-  @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("../fonts/source-serif-4-latin.woff2") format("woff2"); }
-  @font-face { font-family: "Source Serif 4"; font-style: italic; font-weight: 400 700; font-display: swap; src: url("../fonts/source-serif-4-italic-latin.woff2") format("woff2"); }
-  @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+  /* The look of the Syntaxwright pages: a pale wall lit from the upper left, a real screen standing in front of it, Red Hat
+     Display and Text; below it a plain manual with its own side menu. Checked against products\design system. */
+  @font-face { font-family: "Red Hat Display"; font-weight: 300 900; font-display: swap; src: url("fonts/red-hat-display-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Red Hat Text"; font-weight: 300 700; font-display: swap; src: url("fonts/red-hat-text-latin.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; font-display: swap; src: url("fonts/jetbrains-mono-latin.woff2") format("woff2"); }
   :root {
     color-scheme: light;
-    --paper: #fbfbfa; --ink: #15171c; --soft: #585d68; --rule: #d8dadf; --plate: #f0f1f3;
-    --error: #c4281c; --warn: #9a6200;
-    --serif: "Source Serif 4", Charter, "Sitka Text", Cambria, Georgia, serif;
-    --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --ink: #0f1b2d; --soft: #47546b; --line: #d5dae2; --plate: #f3f5f8; --link: #1251ab; --error: #c4281c; --warn: #8a5800;
+    --mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+    --display: "Red Hat Display", "Segoe UI", system-ui, sans-serif;
+    --text: "Red Hat Text", "Segoe UI", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.6 var(--serif); }
-  .page { padding: 3.5rem clamp(1.1rem, 7vw, 7rem) 4rem; }
-  .text { max-width: 35rem; }
-  .wide { max-width: 62rem; }
-  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1.5rem; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 400 17px/1.62 var(--text); }
+  .in { max-width: 78rem; margin: 0 auto; padding: 0 clamp(1.1rem, 4vw, 3rem); }
+  a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
   a:hover { text-decoration-thickness: 2px; }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .crumb { font: 13px/1 var(--mono); margin: 0 0 2.2rem; }
-  h1 { font-size: 2.6rem; line-height: 1.1; font-weight: 600; margin: 0 0 1.1rem; letter-spacing: -0.01em; text-wrap: balance; }
-  .thesis { font-size: 1.35rem; line-height: 1.45; margin: 0 0 1.4rem; }
-  .contents { font: 13px/1.9 var(--mono); margin: 0 0 3rem; }
-  .contents a { margin-right: 1.4rem; white-space: nowrap; }
-  h2 { font-size: 1.55rem; line-height: 1.2; font-weight: 600; margin: 3.6rem 0 0.9rem; padding-top: 1.1rem; border-top: 1px solid var(--ink); max-width: 62rem; }
-  h3 { font-size: 1.05rem; font-weight: 600; margin: 1.6rem 0 0.3rem; }
-  p { margin: 0 0 1rem; }
-  ol, ul { margin: 0 0 1rem; padding-left: 1.3rem; }
-  li { margin: 0.3rem 0; }
-  code, kbd, pre, .listing { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
-  code, kbd { font: 0.82em var(--mono); background: var(--plate); padding: 0.08em 0.32em; border-radius: 3px; }
-  figure { margin: 1.6rem 0 2rem; }
-  figcaption { font-size: 0.86rem; line-height: 1.45; color: var(--soft); margin-top: 0.7rem; max-width: 40rem; }
-  /* Captures of the editor: shown whole, never cropped or tilted; each links to its full size. */
-  figure.shot a { display: block; }
-  figure.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
-  figure.shot figcaption b { color: var(--ink); font-weight: 600; }
+  :focus-visible { outline: 3px solid #4688ec; outline-offset: 3px; border-radius: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
 
-  /* Figure 1: the file on the left, what the plugin says on the right */
-  .listing { list-style: none; margin: 0; padding: 0.7rem 0; counter-reset: line; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font: 13.5px/1.6 var(--mono); }
-  .listing li { display: grid; grid-template-columns: 2rem minmax(0, 27rem) minmax(0, 1fr); column-gap: 1.1rem; margin: 0; counter-increment: line; align-items: baseline; }
-  .listing li::before { content: counter(line); color: var(--soft); text-align: right; }
-  .listing code { font: inherit; background: none; padding: 0; border-radius: 0; white-space: pre; overflow-x: auto; }
-  .listing .said { font: 15px/21.6px var(--serif); }
-  .sev { font: 600 11.5px/1 var(--mono); margin-right: 0.55em; white-space: nowrap; }
+  .wall { position: relative; overflow: hidden; padding: 1.3rem 0 0;
+    background:
+      radial-gradient(75rem 50rem at 24% 4%, rgba(255, 246, 232, 0.98), rgba(255, 246, 232, 0) 68%),
+      radial-gradient(80rem 56rem at 98% 100%, rgba(118, 140, 174, 0.62), rgba(118, 140, 174, 0) 66%),
+      linear-gradient(168deg, #eef1f5 0%, #dfe5ec 58%, #cfd7e2 100%); }
+  .wall::before { content: ""; position: absolute; inset: 0; background: url("img/grain.png"); opacity: 0.5; pointer-events: none; }
+  .wall > * { position: relative; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem; }
+  .top a { color: var(--ink); text-decoration: none; }
+  .top a:hover { text-decoration: underline; }
+  .maker { display: flex; align-items: center; gap: 0.6rem; margin-right: auto; font: 600 1.06rem/1 var(--display); }
+  .maker img { width: 2.1rem; height: 2.1rem; }
+  .name { display: flex; align-items: center; gap: 1.5rem; margin: 4.2rem 0 1.3rem; }
+  .name img { width: 5.4rem; height: 5.4rem; flex: none; }
+  h1 { font: 700 clamp(2rem, 4.6vw, 3.45rem)/1.06 var(--display); letter-spacing: -0.022em; margin: 0; max-width: 15em; text-wrap: balance; }
+  .lead { font-size: clamp(1.1rem, 1.7vw, 1.32rem); line-height: 1.5; max-width: 46rem; margin: 0 0 1rem; }
+  .lead + .lead { font-size: 1.05rem; color: var(--soft); max-width: 42rem; }
+  .screen { margin: 2.8rem 0 0; }
+  .screen a { display: block; }
+  .screen img { width: 100%; border-radius: 10px 10px 0 0; box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.1), 0 1.2rem 2.4rem -0.6rem rgba(18, 30, 52, 0.34), 0 4rem 6rem rgba(24, 38, 64, 0.3); }
+
+  .manual { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); padding-top: 3.4rem; padding-bottom: 5rem; }
+  .menu { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow-y: auto; font-size: 0.94rem; line-height: 1.35; padding-right: 0.6rem; }
+  .menu ul { list-style: none; margin: 0; padding: 0; }
+  .menu li { margin: 0; padding: 0.3rem 0; }
+  .menu a { color: var(--ink); text-decoration: none; }
+  .menu a:hover { text-decoration: underline; }
+  .menu .also { margin-top: 1.1rem; }
+  .menu summary { cursor: pointer; list-style-position: outside; margin-left: 1.05rem; }
+  .menu li.one { padding-left: 1.05rem; }
+  .menu details ul { padding: 0.3rem 0 0.2rem 1.9rem; }
+  .menu details a { color: var(--soft); }
+  .menu summary a { color: var(--ink); }
+
+  .guide, footer { overflow-wrap: break-word; }
+  .guide > :first-child { margin-top: 0; }
+  .guide p, .guide ul, .guide ol, .legal { max-width: 43rem; }
+  h2 { font: 700 1.95rem/1.15 var(--display); letter-spacing: -0.014em; margin: 4.4rem 0 1rem; }
+  h3 { font: 700 1.28rem/1.25 var(--display); margin: 2.6rem 0 0.6rem; }
+  p { margin: 0 0 1.05rem; }
+  ul, ol { margin: 0 0 1.2rem; padding-left: 1.35rem; }
+  li { margin: 0.4rem 0; }
+  code, kbd { font: 0.86em/1 var(--mono); font-variant-ligatures: none; background: var(--plate); padding: 0.14em 0.38em; border-radius: 4px; }
+  figure { margin: 1.8rem 0 2.4rem; }
+  figure img { width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.12), 0 0.7rem 1.8rem -0.5rem rgba(18, 30, 52, 0.28); }
+  figure.narrow { max-width: 27.5rem; }
+  figcaption { font-size: 0.94rem; line-height: 1.45; color: var(--soft); margin-top: 0.85rem; max-width: 43rem; }
+  .table { overflow-x: auto; margin: 0 0 1.8rem; }
+  table { border-collapse: collapse; font-size: 0.95rem; line-height: 1.42; }
+  th, td { border: 1px solid var(--line); padding: 0.5rem 0.85rem; text-align: left; vertical-align: top; }
+  th { font-weight: 600; }
+  td:first-child { min-width: 9.5rem; }
+
+  .legal { font-size: 0.97rem; }
+  .legal h3 { font-size: 1.1rem; margin-top: 2rem; }
+  footer { background: var(--plate); padding: 2.2rem 0 2.6rem; font-size: 0.9rem; line-height: 1.5; color: var(--soft); }
+  footer p { max-width: 52rem; margin: 0 0 0.6rem; }
+
+  .text { max-width: 43rem; }
+  .scroll { overflow-x: auto; margin: 0 0 1.6rem; }
+  td.n, th.n { white-space: nowrap; }
+  td.v { font: 0.9em/1.5 var(--mono); overflow-wrap: anywhere; }
+  .guide pre { font: 13.5px/1.6 var(--mono); font-variant-ligatures: none; background: var(--plate); padding: 0.9rem 1.1rem; margin: 0 0 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; }
+  /* A file as the editor shows it: numbered lines, the marks under the code, and what the plugin says beside them. */
+  .guide .listing { list-style: none; max-width: none; margin: 0; padding: 0.9rem 0; counter-reset: line; font: 14px/1.72 var(--mono); font-variant-ligatures: none; background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.12), 0 0.7rem 1.8rem -0.5rem rgba(18, 30, 52, 0.28); }
+  .listing li { counter-increment: line; display: grid; grid-template-columns: 3.1rem minmax(17rem, 25rem) minmax(0, 1fr); margin: 0; padding-right: 1.2rem; }
+  .listing li::before { content: counter(line); color: #717a8a; text-align: right; padding-right: 1.2rem; }
+  .listing code { font: inherit; background: none; padding: 0; white-space: pre; }
+  .listing .said { font: 400 15px/1.6 var(--text); }
+  .sev { font-weight: 700; margin-right: 0.5em; white-space: nowrap; }
   .sev.e { color: var(--error); } .sev.w { color: var(--warn); } .sev.k { color: var(--soft); }
-  u.e { text-decoration: underline wavy var(--error); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-  u.w { text-decoration: underline wavy var(--warn); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  u.e, u.w { text-decoration: underline wavy var(--error); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  u.w { text-decoration-color: var(--warn); }
   s.k { text-decoration: line-through; text-decoration-thickness: 1px; }
 
-  table { border-collapse: collapse; width: 100%; max-width: 44rem; font-size: 0.92rem; line-height: 1.4; }
-  th { font: 600 12px/1.3 var(--mono); text-align: left; padding: 0 1.2rem 0.5rem 0; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
-  td { padding: 0.5rem 1.2rem 0.5rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  td:first-child { min-width: 11rem; }
-  td.n, th.n { font-family: var(--mono); font-size: 0.82rem; white-space: nowrap; }
-  td.v { font-family: var(--mono); font-size: 0.82rem; overflow-wrap: anywhere; }
-  .scroll { overflow-x: auto; }
-  pre { font: 13px/1.6 var(--mono); background: var(--plate); padding: 0.8rem 1rem; margin: 0 0 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 3px; max-width: 62rem; }
-  .legal { max-width: 35rem; font-size: 0.86rem; line-height: 1.55; }
-  .legal h3 { font-size: 0.95rem; margin-top: 1.4rem; }
-  footer { margin-top: 4rem; padding-top: 1.1rem; border-top: 1px solid var(--ink); font-size: 0.82rem; line-height: 1.5; color: var(--soft); max-width: 62rem; }
-  footer p { max-width: 40rem; margin-bottom: 0.5rem; }
-  @media (max-width: 800px) {
-    body { font-size: 17px; }
-    h1 { font-size: 2.1rem; }
-    .listing li { grid-template-columns: 2rem minmax(0, 1fr); }
-    .listing .said { grid-column: 2; }
+  @media (max-width: 900px) {
+    .manual { display: block; padding-top: 2.4rem; }
+    .menu { position: static; max-height: none; margin-bottom: 3rem; font-size: 1rem; }
+    .name { margin-top: 2.6rem; }
   }
+  @media (max-width: 820px) {
+    .listing li { grid-template-columns: 2.6rem minmax(0, 1fr); }
+    .listing .said { grid-column: 2; padding-bottom: 0.3rem; }
+    .listing code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 16.5px; }
+    .name { flex-direction: column; align-items: flex-start; gap: 1.1rem; }
+    .name img { width: 4.2rem; height: 4.2rem; }
+    h2 { font-size: 1.65rem; margin-top: 3.4rem; }
+  }
+  @media print { .menu, .top { display: none; } .manual { display: block; } }
 </style>
 </head>
 <body>
-<div class="page">
-  <p class="crumb"><a href="../">Syntaxwright</a></p>
-  <header class="text">
-    <h1>Syntaxwright for Logstash</h1>
-    <p class="thesis">Logstash reports a mistake in a pipeline file when it refuses to start. This plugin reports it while you type, in IntelliJ IDEA, PyCharm, WebStorm, GoLand and the other JetBrains IDEs.</p>
-  </header>
-  <p class="contents"><a href="#knows">What it knows</a><a href="#free-paid">Free and paid</a><a href="#editor">In the editor</a><a href="#grok">Grok tester</a><a href="#use">How to use</a><a href="#limits">Limits</a><a href="#support">Support</a><a href="#eula">Licence</a><a href="#privacy">Privacy</a></p>
+<div class="wall">
+  <div class="in">
+    <nav class="top" aria-label="Site">
+      <a class="maker" href="../"><img src="img/syntaxwright.svg" width="34" height="34" alt="">Syntaxwright</a>
+      <a href="https://plugins.jetbrains.com/plugin/37306-syntaxwright-for-logstash">On JetBrains Marketplace</a><a href="#support">Support</a><a href="#eula">Licence</a><a href="#privacy">Privacy</a>
+    </nav>
+    <header>
+      <div class="name">
+        <img src="icon.svg" width="86" height="86" alt="">
+        <h1>Syntaxwright for Logstash</h1>
+      </div>
+      <p class="lead">Logstash reports a mistake in a pipeline file when it refuses to start. This plugin reports it while you type, in IntelliJ IDEA, PyCharm, WebStorm, GoLand and the other JetBrains IDEs.</p>
+    </header>
+    <div class="screen">
+      <a href="img/01-checks-problems-list.png"><img src="img/01-checks-problems-list.png" width="1600" height="1000" alt="IntelliJ IDEA with a pipeline file open. Seven mistakes are marked in the code, and the Problems list under it names each one with its line."></a>
+    </div>
+  </div>
+</div>
 
-  <figure class="wide">
+<div class="in manual">
+  <nav class="menu" aria-label="On this page">
+    <ul>
+      <li class="one"><a href="#knows">What it knows</a></li>
+      <li class="one"><a href="#free-paid">Free and paid</a></li>
+      <li class="one"><a href="#editor">In the editor</a></li>
+      <li class="one"><a href="#grok">Grok tester</a></li>
+      <li class="one"><a href="#use">How to use</a></li>
+      <li class="one"><a href="#limits">Limits</a></li>
+    </ul>
+    <ul class="also">
+      <li class="one"><a href="#support">Support</a></li>
+      <li class="one"><a href="#eula">Licence</a></li>
+      <li class="one"><a href="#privacy">Privacy</a></li>
+    </ul>
+  </nav>
+  <main class="guide">
+  <figure>
     <ol class="listing">
       <li><code>input {</code></li>
       <li><code>  <u class="e">file</u> {</code><span class="said"><span class="sev e">error</span>'file' requires the option 'path'</span></li>
@@ -140,7 +211,7 @@
   </table>
   </div>
   <div class="text">
-    <p style="margin-top:1rem">Before each release the checks are run over 148 pipeline files that Logstash's own parser accepts. The release goes out only if the plugin reports no error and no warning on any of them.</p>
+    <p>Before each release the checks are run over 148 pipeline files that Logstash's own parser accepts. The release goes out only if the plugin reports no error and no warning on any of them.</p>
   </div>
 
   <h2 id="free-paid">Free and paid</h2>
@@ -160,26 +231,26 @@
   </table>
   </div>
   <div class="text">
-    <p style="margin-top:1rem">The paid features have a free trial. Start it from <b>Tools | Syntaxwright for Logstash: Start Trial or Register</b>. The plugin tells you about the paid features once and does not ask again.</p>
+    <p>The paid features have a free trial. Start it from <b>Tools | Syntaxwright for Logstash: Start Trial or Register</b>. The plugin tells you about the paid features once and does not ask again.</p>
   </div>
 
   <h2 id="editor">In the editor</h2>
   <div class="text">
     <p>Four captures of IntelliJ IDEA 2025.2 with the plugin installed, in the default light theme. Select a picture to see it at full size.</p>
   </div>
-  <figure class="wide shot">
+  <figure>
     <a href="img/02-checks-tooltip.png"><img src="img/02-checks-tooltip.png" width="1600" height="1000" alt="The editor showing a pipeline file with seven marked mistakes. A tooltip under line 13 reads: Unknown option 'add_tagz' for filter 'mutate', and offers Change to 'add_tag'."></a>
     <figcaption><b>Checks.</b> The file from the top of this page, open in the editor. The tooltip belongs to the misspelt option on line 13 and offers the fix. The mark on line 22 comes from the free wrong-section check; the other six are paid.</figcaption>
   </figure>
-  <figure class="wide shot">
+  <figure>
     <a href="img/05-option-completion-ssl.png"><img src="img/05-option-completion-ssl.png" width="1600" height="1000" loading="lazy" alt="A completion list inside a beats input after typing ssl_, with ten option names, the start of each description and each option's type."></a>
     <figcaption><b>Completion.</b> Inside a <code>beats</code> input, after typing <code>ssl_</code>. Each option shows the start of its description and its type. Options the file already sets are left out, and deprecated ones are struck through. Paid.</figcaption>
   </figure>
-  <figure class="wide shot">
+  <figure>
     <a href="img/06-option-documentation.png"><img src="img/06-option-documentation.png" width="1600" height="1000" loading="lazy" alt="A documentation popup for the option ssl_verification_mode of the elasticsearch output, with its description, type, allowed values, default and a reference link."></a>
     <figcaption><b>Documentation.</b> The popup for <code>ssl_verification_mode</code> in an <code>elasticsearch</code> output: description, type, allowed values, default, and a link to the plugin's reference page. Paid. The same popup for a plugin name is free.</figcaption>
   </figure>
-  <figure class="wide shot">
+  <figure>
     <a href="img/08-structure-view.png"><img src="img/08-structure-view.png" width="1600" height="1000" loading="lazy" alt="A longer pipeline file with the structure tree on the left listing its sections, conditions and plugins, and breadcrumbs along the bottom of the editor."></a>
     <figcaption><b>Structure view and breadcrumbs.</b> A longer pipeline with conditions. The tree on the left follows sections, conditions and plugins; the line along the bottom says where the caret is. Free.</figcaption>
   </figure>
@@ -188,7 +259,7 @@
   <div class="text">
     <p>Paste a grok pattern and some log lines, and see which lines match and what each field captures. The tester runs Joni, the regular-expression engine Logstash runs, with the ECS or the legacy pattern set, the filter's own <code>pattern_definitions</code>, and a folder of your patterns if you have one.</p>
   </div>
-  <figure class="wide">
+  <figure>
     <pre>%{IPORHOST:client} %{USER:ident} %{USER:user} \[%{HTTPDATE:timestamp}\] \"%{WORD:method} %{URIPATHPARAM:request} HTTP/%{NUMBER:http_version}\" %{NUMBER:status:int} %{NUMBER:bytes:int} order=%{ORDER_ID:order}</pre>
     <pre>203.0.113.7 - alice [05/Dec/2026:10:15:32 +0000] "POST /api/orders?id=42 HTTP/1.1" 201 512 order=ORD-004217</pre>
     <div class="scroll">
@@ -207,7 +278,7 @@
     </div>
     <figcaption>A pattern, one sample line, and the fields the tester reports for it. <code>ORDER_ID</code> is defined in the filter's <code>pattern_definitions</code> as <code>ORD-[0-9]{6}</code>. The field <code>ident</code>, which captured a hyphen, is left out of the table.</figcaption>
   </figure>
-  <figure class="wide shot">
+  <figure>
     <a href="img/10-grok-tester.png"><img src="img/10-grok-tester.png" width="1600" height="1000" loading="lazy" alt="The grok tester panel in the IDE with the pattern, the extra definition ORDER_ID, two sample lines and a results table: line 1 matched with ten fields, line 2 no match."></a>
     <figcaption><b>The tester in the IDE</b>, with the same pattern and two sample lines: the first matches and its ten fields are listed, the second does not match.</figcaption>
   </figure>
@@ -235,7 +306,7 @@
 
   <h2 id="support">Support</h2>
   <div class="text">
-    <p>Write to <b>syntaxwright@gmail.com</b>. It helps to include your IDE version, the plugin version from <b>Settings | Plugins</b>, and a small pipeline file that shows the problem, with private values removed.</p>
+    <p>Write to <a href="mailto:syntaxwright@gmail.com">syntaxwright@gmail.com</a>. It helps to include your IDE version, the plugin version from <b>Settings | Plugins</b>, and a small pipeline file that shows the problem, with private values removed.</p>
   </div>
 
   <h2 id="eula">End-user licence agreement</h2>
@@ -307,13 +378,16 @@
 <h3>Contact</h3>
 <p>Amar Singh, syntaxwright@gmail.com</p>
 </div>
+  </main>
+</div>
 
-  <footer>
+<footer>
+  <div class="in">
     <p>Syntaxwright for Logstash is sold on JetBrains Marketplace; the licence agreement on this page names its developer. Contact: syntaxwright@gmail.com.</p>
     <p>Logstash is a trademark of Elasticsearch B.V., registered in the U.S. and in other countries. This plugin is an independent product and is not affiliated with, endorsed by or sponsored by Elastic.</p>
     <p>JetBrains, IntelliJ IDEA, PyCharm, WebStorm and GoLand are trademarks of JetBrains s.r.o.</p>
-    <p>Set in Source Serif 4 and JetBrains Mono. This page loads no scripts and nothing from other sites.</p>
-  </footer>
-</div>
+    <p>This page loads no scripts and nothing from other sites.</p>
+  </div>
+</footer>
 </body>
 </html>
