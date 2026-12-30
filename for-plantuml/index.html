@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Syntaxwright for PlantUML</title>
+<meta name="description" content="Editing help for PlantUML in JetBrains IDEs: completion that knows the language, formatting, checks with fixes, a structure view and help on hover, added to the free plantuml4idea plugin.">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  /* The look of the Syntaxwright pages: a pale wall lit from the upper left, a real screen standing in front of it, Red Hat
+     Display and Text; below it a plain manual with its own side menu. Checked against products\design system. */
+  @font-face { font-family: "Red Hat Display"; font-weight: 300 900; font-display: swap; src: url("fonts/red-hat-display-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Red Hat Text"; font-weight: 300 700; font-display: swap; src: url("fonts/red-hat-text-latin.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; font-display: swap; src: url("fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+  :root {
+    color-scheme: light;
+    --ink: #0f1b2d; --soft: #47546b; --line: #d5dae2; --plate: #f3f5f8; --link: #1251ab; --error: #c4281c; --warn: #8a5800;
+    --mono: "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+    --display: "Red Hat Display", "Segoe UI", system-ui, sans-serif;
+    --text: "Red Hat Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1.5rem; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 400 17px/1.62 var(--text); }
+  .in { max-width: 78rem; margin: 0 auto; padding: 0 clamp(1.1rem, 4vw, 3rem); }
+  a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid #4688ec; outline-offset: 3px; border-radius: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
+
+  .wall { position: relative; overflow: hidden; padding: 1.3rem 0 0;
+    background:
+      radial-gradient(75rem 50rem at 24% 4%, rgba(255, 246, 232, 0.98), rgba(255, 246, 232, 0) 68%),
+      radial-gradient(80rem 56rem at 98% 100%, rgba(118, 140, 174, 0.62), rgba(118, 140, 174, 0) 66%),
+      linear-gradient(168deg, #eef1f5 0%, #dfe5ec 58%, #cfd7e2 100%); }
+  .wall::before { content: ""; position: absolute; inset: 0; background: url("img/grain.png"); opacity: 0.5; pointer-events: none; }
+  .wall > * { position: relative; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem; }
+  .top a { color: var(--ink); text-decoration: none; }
+  .top a:hover { text-decoration: underline; }
+  .maker { display: flex; align-items: center; gap: 0.6rem; margin-right: auto; font: 600 1.06rem/1 var(--display); }
+  .maker img { width: 2.1rem; height: 2.1rem; }
+  .name { display: flex; align-items: center; gap: 1.5rem; margin: 4.2rem 0 1.3rem; }
+  .name img { width: 5.4rem; height: 5.4rem; flex: none; }
+  h1 { font: 700 clamp(2rem, 4.6vw, 3.45rem)/1.06 var(--display); letter-spacing: -0.022em; margin: 0; max-width: 15em; text-wrap: balance; }
+  .lead { font-size: clamp(1.1rem, 1.7vw, 1.32rem); line-height: 1.5; max-width: 46rem; margin: 0 0 1rem; }
+  .lead + .lead { font-size: 1.05rem; color: var(--soft); max-width: 42rem; }
+  .screen { margin: 2.8rem 0 0; }
+  .screen a { display: block; }
+  .screen img { width: 100%; border-radius: 10px 10px 0 0; box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.1), 0 1.2rem 2.4rem -0.6rem rgba(18, 30, 52, 0.34), 0 4rem 6rem rgba(24, 38, 64, 0.3); }
+
+  .manual { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); padding-top: 3.4rem; padding-bottom: 5rem; }
+  .menu { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow-y: auto; font-size: 0.94rem; line-height: 1.35; padding-right: 0.6rem; }
+  .menu ul { list-style: none; margin: 0; padding: 0; }
+  .menu li { margin: 0; padding: 0.3rem 0; }
+  .menu a { color: var(--ink); text-decoration: none; }
+  .menu a:hover { text-decoration: underline; }
+  .menu .also { margin-top: 1.1rem; }
+  .menu summary { cursor: pointer; list-style-position: outside; margin-left: 1.05rem; }
+  .menu li.one { padding-left: 1.05rem; }
+  .menu details ul { padding: 0.3rem 0 0.2rem 1.9rem; }
+  .menu details a { color: var(--soft); }
+  .menu summary a { color: var(--ink); }
+
+  .guide, footer { overflow-wrap: break-word; }
+  .guide > :first-child { margin-top: 0; }
+  .guide p, .guide ul, .guide ol, .legal { max-width: 43rem; }
+  h2 { font: 700 1.95rem/1.15 var(--display); letter-spacing: -0.014em; margin: 4.4rem 0 1rem; }
+  h3 { font: 700 1.28rem/1.25 var(--display); margin: 2.6rem 0 0.6rem; }
+  p { margin: 0 0 1.05rem; }
+  ul, ol { margin: 0 0 1.2rem; padding-left: 1.35rem; }
+  li { margin: 0.4rem 0; }
+  code, kbd { font: 0.86em/1 var(--mono); font-variant-ligatures: none; background: var(--plate); padding: 0.14em 0.38em; border-radius: 4px; }
+  figure { margin: 1.8rem 0 2.4rem; }
+  figure img { width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.12), 0 0.7rem 1.8rem -0.5rem rgba(18, 30, 52, 0.28); }
+  figure.narrow { max-width: 27.5rem; }
+  figcaption { font-size: 0.94rem; line-height: 1.45; color: var(--soft); margin-top: 0.85rem; max-width: 43rem; }
+  .table { overflow-x: auto; margin: 0 0 1.8rem; }
+  table { border-collapse: collapse; font-size: 0.95rem; line-height: 1.42; }
+  th, td { border: 1px solid var(--line); padding: 0.5rem 0.85rem; text-align: left; vertical-align: top; }
+  th { font-weight: 600; }
+  td:first-child { min-width: 9.5rem; }
+
+  .legal { font-size: 0.97rem; }
+  .legal h3 { font-size: 1.1rem; margin-top: 2rem; }
+  footer { background: var(--plate); padding: 2.2rem 0 2.6rem; font-size: 0.9rem; line-height: 1.5; color: var(--soft); }
+  footer p { max-width: 52rem; margin: 0 0 0.6rem; }
+
+  .text { max-width: 43rem; }
+  .scroll { overflow-x: auto; margin: 0 0 1.6rem; }
+  td.n, th.n { white-space: nowrap; }
+  td.v { font: 0.9em/1.5 var(--mono); overflow-wrap: anywhere; }
+  .guide pre { font: 13.5px/1.6 var(--mono); font-variant-ligatures: none; background: var(--plate); padding: 0.9rem 1.1rem; margin: 0 0 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; }
+  /* A file as the editor shows it: numbered lines, the marks under the code, and what the plugin says beside them. */
+  .guide .listing { list-style: none; max-width: none; margin: 0; padding: 0.9rem 0; counter-reset: line; font: 14px/1.72 var(--mono); font-variant-ligatures: none; background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.12), 0 0.7rem 1.8rem -0.5rem rgba(18, 30, 52, 0.28); }
+  .listing li { counter-increment: line; display: grid; grid-template-columns: 3.1rem minmax(17rem, 29rem) minmax(0, 1fr); margin: 0; padding-right: 1.2rem; }
+  .listing li::before { content: counter(line); color: #717a8a; text-align: right; padding-right: 1.2rem; }
+  .listing code { font: inherit; background: none; padding: 0; white-space: pre; }
+  .listing .said { font: 400 15px/1.6 var(--text); }
+  .sev { font-weight: 700; margin-right: 0.5em; white-space: nowrap; }
+  .sev.e { color: var(--error); } .sev.w { color: var(--warn); } .sev.k { color: var(--soft); }
+  u.e, u.w { text-decoration: underline wavy var(--error); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  u.w { text-decoration-color: var(--warn); }
+  u.k { text-decoration: underline wavy #5a6577; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  .listing li:has(.said) { padding-bottom: 0.3rem; }
+  .noscreen { height: 3.4rem; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.4rem; }
+  .pair div { min-width: 0; }
+  .pair div p { font-weight: 600; margin: 0 0 0.4rem; }
+  .pair pre { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+  .pair figcaption { grid-column: 1 / -1; }
+  s.k { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+  @media (max-width: 900px) {
+    .manual { display: block; padding-top: 2.4rem; }
+    .menu { position: static; max-height: none; margin-bottom: 3rem; font-size: 1rem; }
+    .name { margin-top: 2.6rem; }
+  }
+  @media (max-width: 1080px) { .pair { grid-template-columns: 1fr; } }
+  @media (max-width: 820px) {
+    .listing li { grid-template-columns: 2.6rem minmax(0, 1fr); }
+    .listing .said { grid-column: 2; padding-bottom: 0.3rem; }
+    .listing code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 16.5px; }
+    .name { flex-direction: column; align-items: flex-start; gap: 1.1rem; }
+    .name img { width: 4.2rem; height: 4.2rem; }
+    td:first-child { min-width: 0; }
+    h2 { font-size: 1.65rem; margin-top: 3.4rem; }
+  }
+  @media print { .menu, .top { display: none; } .manual { display: block; } }
+</style>
+</head>
+<body>
+<div class="wall">
+  <div class="in">
+    <nav class="top" aria-label="Site">
+      <a class="maker" href="../"><img src="img/syntaxwright.svg" width="34" height="34" alt="">Syntaxwright</a>
+      <a href="#support">Support</a><a href="#eula">Licence</a><a href="#privacy">Privacy</a>
+    </nav>
+    <header>
+      <div class="name">
+        <img src="icon.svg" width="86" height="86" alt="">
+        <h1>Syntaxwright for PlantUML</h1>
+      </div>
+      <p class="lead">Misspell a style setting, and PlantUML draws the diagram as if the line were not there. This plugin marks it while you type, in IntelliJ IDEA, PyCharm, WebStorm, GoLand and the other JetBrains IDEs.</p>
+      <p class="lead">It adds completion, formatting, checks, a structure view and help on hover to the free plantuml4idea plugin (PlantUML Integration), which goes on drawing your diagrams.</p>
+    </header>
+    <div class="screen">
+      <a href="img/03-checks.png"><img src="img/03-checks.png" width="3200" height="2000" alt="The editor with a sequence diagram as text on the left and its picture on the right. Five slips are marked in the text, and the Problems list under it names each one with its line."></a>
+    </div>
+  </div>
+</div>
+
+<div class="in manual">
+  <nav class="menu" aria-label="On this page">
+    <ul>
+      <li class="one"><a href="#adds">What it adds</a></li>
+      <li class="one"><a href="#free-paid">Free and paid</a></li>
+      <li class="one"><a href="#editor">In the editor</a></li>
+      <li class="one"><a href="#library">The standard library</a></li>
+      <li class="one"><a href="#tested">How it is tested</a></li>
+      <li class="one"><a href="#use">How to use</a></li>
+      <li class="one"><a href="#limits">Limits</a></li>
+    </ul>
+    <ul class="also">
+      <li class="one"><a href="#support">Support</a></li>
+      <li class="one"><a href="#eula">Licence</a></li>
+      <li class="one"><a href="#privacy">Privacy</a></li>
+    </ul>
+  </nav>
+  <main class="guide">
+  <figure>
+    <ol class="listing">
+      <li><code>@startuml refund</code></li>
+      <li><code>!include shared/style.iuml</code></li>
+      <li><code>skinparam <u class="k">SequenceMesageAlign</u> center</code><span class="said">PlantUML has no style setting 'SequenceMesageAlign'; this line changes nothing</span></li>
+      <li><code>skinparam ParticipantBackgroundColor <u class="k">LightSteelBleu</u></code><span class="said">PlantUML has no colour 'LightSteelBleu'</span></li>
+      <li><code> </code></li>
+      <li><code>actor Recipient</code></li>
+      <li><code>participant "Help desk" as desk</code></li>
+      <li><code>participant "Parcel service" as parcels</code></li>
+      <li><code>participant "Payment service" as <u class="k">parcels</u></code><span class="said">'parcels' already stands for 'Parcel service' (line 8); PlantUML draws both as one</span></li>
+      <li><code>participant "Code service" as <u class="k">codes</u></code><span class="said">The participant 'codes' takes no part in the diagram</span></li>
+      <li><code> </code></li>
+      <li><code>Recipient -&gt; desk : the box was empty</code></li>
+      <li><code>desk -&gt; parcels : show the door log of box 12</code></li>
+      <li><code><u class="k">alt</u> door was never opened</code><span class="said">'alt' is never closed: 'end' is missing. PlantUML draws the diagram all the same</span></li>
+      <li><code>  desk --&gt; Recipient : a courier will check tomorrow</code></li>
+      <li><code>else parcel is missing</code></li>
+      <li><code>  desk -&gt; parcels : refund 24.90</code></li>
+      <li><code>@enduml</code></li>
+    </ol>
+    <figcaption>A diagram with five slips. PlantUML draws it without a complaint. The wording on the right is the plugin's own, copied from its output on this file. The last mark is free; the other four are paid.</figcaption>
+  </figure>
+
+  <h2 id="adds">What it adds</h2>
+  <div class="text">
+    <p>The free plantuml4idea plugin draws the picture beside your text, and shows PlantUML's own errors once it has drawn. This plugin works on the text. It reads each diagram as the kind it is, so a name, a keyword and a word inside a note are three different things to it.</p>
+  </div>
+  <div class="scroll">
+  <table>
+    <tr><th>What it knows</th><th class="n">Count</th><th>Detail</th></tr>
+    <tr><td>Kinds of diagram</td><td class="n">14</td><td>Sequence, class, object, entity relationship, component, use case, deployment, state, activity, mind map, work breakdown, Gantt, JSON, YAML</td></tr>
+    <tr><td>Style settings</td><td class="n">762</td><td>Each with the kind of value it takes</td></tr>
+    <tr><td>Colour names</td><td class="n">154</td><td>Offered with a patch of the colour</td></tr>
+    <tr><td>Themes</td><td class="n">44</td><td>Offered after <code>!theme</code></td></tr>
+    <tr><td>Standard library</td><td class="n">18</td><td>Libraries, with 24,830 include files and 20,720 macros</td></tr>
+    <tr><td>Checks</td><td class="n">7</td><td>Each can be switched off or given another severity</td></tr>
+    <tr><td>Live templates</td><td class="n">23</td><td>The common shapes of each kind of diagram</td></tr>
+  </table>
+  </div>
+  <div class="text">
+    <p>The lists of settings, colours, themes and library macros were read from PlantUML 1.2026.8 itself. The descriptions were written for this plugin.</p>
+  </div>
+
+  <h2 id="free-paid">Free and paid</h2>
+  <div class="scroll">
+  <table>
+    <tr><th>Feature</th><th class="n">Free</th><th class="n">Paid</th></tr>
+    <tr><td>Highlighting by what a thing is, with its own Color Scheme page</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Problems as you type: a block left open, an end with nothing to close, a diagram never ended</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Folding and breadcrumbs</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Completion of keywords that fit the kind of diagram</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Live templates</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Completion of names, style settings, colours, includes and library macros</td><td class="n">no</td><td class="n">yes</td></tr>
+    <tr><td>Reformat Code, indenting as you type, a Code Style page</td><td class="n">no</td><td class="n">yes</td></tr>
+    <tr><td>Structure view by kind of diagram</td><td class="n">no</td><td class="n">yes</td></tr>
+    <tr><td>Go to declaration, find usages and rename across included files</td><td class="n">no</td><td class="n">yes</td></tr>
+    <tr><td>The seven checks and their fixes</td><td class="n">no</td><td class="n">yes</td></tr>
+    <tr><td>Help on hover</td><td class="n">no</td><td class="n">yes</td></tr>
+  </table>
+  </div>
+  <div class="text">
+    <p>The paid features have a free trial. Start it from <b>Tools | Syntaxwright for PlantUML: Start Trial or Register</b>. The plugin tells you about the paid features once and does not ask again.</p>
+  </div>
+
+  <h2 id="editor">In the editor</h2>
+  <figure>
+    <a href="img/01-style-settings.png"><img src="img/01-style-settings.png" width="3200" height="2000" loading="lazy" alt="A completion list after typing skinparam Participant, with the settings that begin so and the kind of value each one takes."></a>
+    <figcaption><b>Style settings.</b> After typing <code>skinparam Participant</code>. Each setting says what kind of value it takes, and the values are offered next. Paid.</figcaption>
+  </figure>
+  <figure>
+    <a href="img/09-colours.png"><img src="img/09-colours.png" width="3200" height="2000" loading="lazy" alt="A completion list of colour names, each with a patch of the colour beside it."></a>
+    <figcaption><b>Colours.</b> The names that begin with <code>Light</code>, each with a patch of the colour itself. Paid.</figcaption>
+  </figure>
+  <figure>
+    <a href="img/07-fix.png"><img src="img/07-fix.png" width="3200" height="2000" loading="lazy" alt="The menu of fixes on a misspelt style setting, with Change to SequenceMessageAlign first and a preview of the line."></a>
+    <figcaption><b>A fix.</b> <kbd>Alt+Enter</kbd> on the misspelt setting offers the right one. Paid.</figcaption>
+  </figure>
+  <h3>Reformat Code</h3>
+  <div class="text">
+    <p>Only spacing changes. Notes, data, mind maps and anything the plugin does not understand are left as they are.</p>
+  </div>
+  <figure class="pair">
+    <div><p>Before</p>
+<pre>Courier-&gt;app:scans the label
+app-&gt;parcels:which box for 88-2041?
+parcels-&gt;db:free boxes at locker 0417
+db--&gt;parcels:12, 31, 32
+alt a box is free
+parcels--&gt;app:box 12
+app-&gt;locker:open box 12
+loop until the door is shut
+locker-&gt;locker:check the door sensor
+end
+locker-&gt;&gt;parcels:BoxClosed(12)
+else the locker is full
+parcels--&gt;app:next locker: 0422, 350 m
+opt courier is on foot
+app--&gt;Courier:shows the way
+end
+end</pre></div>
+    <div><p>After</p>
+<pre>Courier -&gt; app : scans the label
+app -&gt; parcels : which box for 88-2041?
+parcels -&gt; db : free boxes at locker 0417
+db --&gt; parcels : 12, 31, 32
+alt a box is free
+  parcels --&gt; app : box 12
+  app -&gt; locker : open box 12
+  loop until the door is shut
+    locker -&gt; locker : check the door sensor
+  end
+  locker -&gt;&gt; parcels : BoxClosed(12)
+else the locker is full
+  parcels --&gt; app : next locker: 0422, 350 m
+  opt courier is on foot
+    app --&gt; Courier : shows the way
+  end
+end</pre></div>
+    <figcaption>Part of a sequence diagram, and the same lines after <b>Code | Reformat Code</b>. PlantUML draws the same picture from both. Paid.</figcaption>
+  </figure>
+  <figure>
+    <a href="img/05-structure-view.png"><img src="img/05-structure-view.png" width="3200" height="2000" loading="lazy" alt="A sequence diagram with the structure tree beside it: the participants, then the messages in order, with the alt block and its branches."></a>
+    <figcaption><b>Structure view.</b> Participants first, then the messages in order, with each <code>alt</code> and its branches. The bar under the editor says which branch the caret is in. The tree is paid, the bar is free.</figcaption>
+  </figure>
+  <figure>
+    <a href="img/08-usages.png"><img src="img/08-usages.png" width="3200" height="2000" loading="lazy" alt="The Find window listing the places where one participant is used, in two files."></a>
+    <figcaption><b>Find usages.</b> One participant, declared in a shared file and used in another. The same word in a note or a file name is not listed. Paid.</figcaption>
+  </figure>
+  <figure>
+    <a href="img/10-dark.png"><img src="img/10-dark.png" width="3200" height="2000" loading="lazy" alt="A class diagram as text in a dark theme, with keywords, names, members, arrows and text in different colours."></a>
+    <figcaption><b>Highlighting</b> in a dark theme. The colours come from your own scheme and can be changed one by one. Free.</figcaption>
+  </figure>
+
+  <h2 id="library">The standard library</h2>
+  <div class="text">
+    <p>PlantUML comes with a library of ready-made elements: C4, the icons of AWS and Azure, Kubernetes and more. The plugin completes the include path, then the macros of what you have included, and inserts each macro with its values in place.</p>
+  </div>
+  <figure>
+    <a href="img/02-c4-library.png"><img src="img/02-c4-library.png" width="3200" height="2000" loading="lazy" alt="A completion list after typing Container in a C4 diagram, with Container, ContainerDb and ContainerQueue and their values in grey."></a>
+    <figcaption><b>C4.</b> After typing <code>Container</code>. The values each macro takes are shown beside it. Paid.</figcaption>
+  </figure>
+  <figure>
+    <pre>ContainerDb(alias, label, [techn], [descr], [sprite], [tags], [link])</pre>
+    <div class="scroll">
+    <table>
+      <tr><th class="n">Value</th><th>What the plugin says about it</th></tr>
+      <tr><td class="n"><code>alias</code></td><td>The name used for it in the rest of the diagram.</td></tr>
+      <tr><td class="n"><code>label</code></td><td>The text shown.</td></tr>
+      <tr><td class="n"><code>techn</code></td><td>The technology, shown in square brackets.</td></tr>
+      <tr><td class="n"><code>descr</code></td><td>A longer description, shown below.</td></tr>
+      <tr><td class="n"><code>sprite</code></td><td>A small picture, by the name of a sprite.</td></tr>
+      <tr><td class="n"><code>tags</code></td><td>Tags that carry colours, joined with "+".</td></tr>
+      <tr><td class="n"><code>link</code></td><td>A web address to open with a click.</td></tr>
+    </table>
+    </div>
+    <figcaption>Help on hover for the C4 macro <code>ContainerDb</code>, "A container drawn as a database". Values in square brackets can be left out. Paid.</figcaption>
+  </figure>
+  <div class="scroll">
+  <table>
+    <tr><th>Included</th><th>Not included, because of their licences</th></tr>
+    <tr><td>C4, ArchiMate, AWS (four versions), Azure, Bootstrap icons, Cloudinsight, Domain Story, EIP, Kubernetes (two), logos, Material icons (two), Office, and the icon fonts of tupadr3</td><td>IBM, Google Cloud, Elastic and a few others. Diagrams that use them are read like any other; their macros are not offered</td></tr>
+  </table>
+  </div>
+
+  <h2 id="tested">How it is tested</h2>
+  <div class="text">
+    <p>PlantUML itself is the judge. Before each release:</p>
+    <ul>
+      <li>Every check is run over 1,164 diagram files that PlantUML 1.2026.8 accepts, and must report no error and no warning on any of them. It leaves 78 weaker marks there, and each one is a real slip in the file.</li>
+      <li>1,080 of those texts are formatted, drawn again by PlantUML and compared with the picture from before. They must be the same.</li>
+      <li>865 names are renamed one at a time, and PlantUML must find the same elements afterwards.</li>
+      <li>214 things that completion can insert are inserted, and PlantUML must accept each.</li>
+    </ul>
+    <p>PlantUML is used for these tests only. The plugin does not contain it.</p>
+  </div>
+
+  <h2 id="use">How to use</h2>
+  <div class="text">
+    <ol>
+      <li>In a JetBrains IDE, version 2024.3 or later, open <b>Settings | Plugins | Marketplace</b>, search for <b>Syntaxwright for PlantUML</b> and install it. If you do not have the free <a href="https://plugins.jetbrains.com/plugin/7017-plantuml4idea">plantuml4idea</a> plugin yet, the IDE offers to install it as well. It has to be there, version 7.2.0 or later. In older versions it was called PlantUML Integration.</li>
+      <li>Open a file that ends in <code>.puml</code>, <code>.plantuml</code> or <code>.iuml</code>. The picture is where it always was.</li>
+      <li>Type. The list of suggestions opens where something fits, and stays closed inside labels, notes, titles and data. <kbd>Ctrl+Space</kbd> opens it at any time.</li>
+      <li>Hover over a mark to read it, and press <kbd>Alt+Enter</kbd> on it for a fix where there is one. Hover over a keyword, setting, colour, name or macro for help on it.</li>
+      <li><b>Code | Reformat Code</b> tidies the diagram, and <b>Refactor | Rename</b> changes a name wherever it is used.</li>
+    </ol>
+    <p>If the list never opens by itself, look at <b>Automatic Code Completion Popup</b> under the gear of the PlantUML window: the lists of both plugins need it on. To keep ours closed, use <b>Settings | Languages &amp; Frameworks | Syntaxwright for PlantUML</b>. The checks are under <b>Settings | Editor | Inspections | PlantUML (Syntaxwright)</b>, the spacing under <b>Settings | Editor | Code Style | PlantUML</b>.</p>
+  </div>
+
+  <h2 id="limits">Limits</h2>
+  <div class="text">
+    <ul>
+      <li>It does not draw, preview or export diagrams. plantuml4idea does that.</li>
+      <li>It marks what it is sure of and leaves the rest to PlantUML, so it does not find every mistake.</li>
+      <li>Kinds of diagram outside the fourteen, such as timing diagrams and salt, are coloured and never marked.</li>
+      <li>If it meets a line it cannot read, it says nothing about blocks below that line, and Reformat Code leaves the rest of that diagram alone. The older activity diagrams, written with <code>(*)</code>, are where this happens most.</li>
+      <li>Rename is offered for the things a diagram declares. It is not offered for variables, procedures and sprites, or in timing diagrams.</li>
+      <li>PlantUML inside Markdown files or code comments is not covered.</li>
+      <li>The lists are those of PlantUML 1.2026.8. A setting that came later is marked as unknown until the next update of this plugin.</li>
+    </ul>
+  </div>
+
+  <h2 id="support">Support</h2>
+  <div class="text">
+    <p>Write to <a href="mailto:syntaxwright@gmail.com">syntaxwright@gmail.com</a>. It helps to include your IDE version, the versions of this plugin and of plantuml4idea from <b>Settings | Plugins</b>, and a small diagram that shows the problem, with private names changed.</p>
+  </div>
+
+  <h2 id="eula">End-user licence agreement</h2>
+<div class="legal">
+<p>Last updated: 29 December 2026</p>
+<p>This EULA is concluded between You and the Developer with respect to the Plugin. The Developer is the licensor of the Plugin. JetBrains is not a party to this EULA.</p>
+<h3>1. Definitions</h3>
+<p>"Confirmation" means an email from JetBrains confirming Your rights to use a Paid Plugin and containing important information about Your license or Subscription.</p>
+<p>"Developer" means Amar Singh, an individual, Georgia, USA.</p>
+<p>"Documentation" means the latest versions of all online technical documentation available for a Plugin on JetBrains Marketplace and any other relevant Plugin documentation provided either by JetBrains or the Developer that applies to the Plugin.</p>
+<p>"Fallback Date" means the date falling twelve (12) months prior to the date Your Subscription expired.</p>
+<p>"Fallback Version" means the most recent Plugin Version that the Developer made available for public purchase prior to the Fallback Date, along with any bug-fix updates for that Plugin Version. The Fallback Version does not include any Plugin updates or upgrades other than bug-fix updates that You may have used in the period between the Fallback Date and the expiration date of Your Subscription. For more information, see FAQ available at https://sales.jetbrains.com/hc/en-gb.</p>
+<p>"Free Plugin" means a Plugin that is offered at no cost.</p>
+<p>"JetBrains" means JetBrains s.r.o., which has its registered office at Na Hřebenech II 1718/8, Prague, 14000, Czech Republic, registered with the Commercial Register kept by the Municipal Court of Prague, Section C, file 86211, ID.Nr.: 265 02 275.</p>
+<p>"JetBrains Affiliate" means the subsidiary and/or any associated companies of JetBrains.</p>
+<p>"JetBrains Marketplace" means any platform operated by JetBrains or a JetBrains Affiliate on which JetBrains or JetBrains Affiliate markets Plugins for JetBrains Products, including the website https://plugins.jetbrains.com and/or any other website or other platform, whether named JetBrains Marketplace, JetBrains Plugins Repository, or otherwise.</p>
+<p>"JetBrains Product" means any software program or service made available by JetBrains.</p>
+<p>"Paid Plugin" means a Plugin that is offered for a fee (can be either a one-time license fee or a recurring subscription fee).</p>
+<p>"Plugin" means any plugin, extension, application, widget, or other software program designed to work with JetBrains Products that the Developer makes available under this EULA. In this EULA the Plugin is "Syntaxwright for PlantUML".</p>
+<p>"Plugin Users" means users that are able to access and use the Plugin concurrently.</p>
+<p>"Plugin Version" means a release, update, or upgrade of a particular Plugin that is not identified by the Developer as being made for the purpose of fixing software bugs.</p>
+<p>"Subscription" means Your right to use a Paid Plugin during the Subscription Period.</p>
+<p>"Subscription Period" means the Subscription period described in Your Confirmation.</p>
+<p>"You" means an individual or an entity concluding this EULA.</p>
+<h3>2. Grant of License</h3>
+<p>2.1. License. The Developer hereby grants You a limited, worldwide, non-exclusive, non-transferable license to use the Plugin (including any generally available updates and upgrades released during Your rightful use of the Plugin) as long as the use is in line with Your Confirmation, the Documentation, and the limits set out in this EULA. You may:</p>
+<p>(a) install the Plugin;</p>
+<p>(b) use the Plugin subject to the limits described in Your Confirmation (if any); and</p>
+<p>(c) make backup copies of the Plugin for archival purposes.</p>
+<p>2.2. Restrictions. You may not modify, reverse-engineer, decompile, or disassemble the Plugin in whole or in part, or create any derivative works from the Plugin, or sublicense any rights to the Plugin, unless otherwise expressly authorized in writing by the Developer.</p>
+<p>2.3. Duration of License. The license granted under this EULA can be provided as:</p>
+<p>(a) perpetual in the case of Free Plugins or Paid Plugins for which You are charged a one-time license fee, and</p>
+<p>(b) time-limited for the duration of Your Subscription Period, in the case of Paid Plugins for which You pay an annual or monthly Subscription fee.</p>
+<p>For more details about the type of Paid Plugin, see the information in Your Confirmation.</p>
+<p>2.4. Free and paid features. The Plugin offers some features at no cost and other features only with a Subscription or during a trial period. The features offered at no cost are licensed to You as a Free Plugin. The other features are licensed to You as a Paid Plugin for which You pay a Subscription fee, and Sections 2.3(b) and 3 apply to them. The description of the Plugin on JetBrains Marketplace says which features are which.</p>
+<h3>3. Subscription</h3>
+<p>3.1. Subscription Limits. If You purchased a Plugin Subscription, You must use the Paid Plugin in accordance with the limits described in Your subscription plan (e.g., You must ensure that the maximum number of Plugin Users does not exceed the number of Plugin Users for which You have purchased the Subscription).</p>
+<p>3.2. Subscription Period. The Subscription Period can be either annual or monthly.</p>
+<p>3.3. Fallback License. If the Plugin is provided with a Fallback license according to the Confirmation, following the expiration of the Subscription Period without a renewal, Your license to use the Plugin as stipulated in Section 2 shall continue on a perpetual, royalty-free, non-exclusive, and non-transferable basis with respect to the Fallback Version of the Plugin (including all limitations). The granting of the Fallback license is expressly contingent upon Your compliance with this EULA, including Your payment of the applicable Subscription fees for at least the preceding 12 months in full and without interruptions.</p>
+<h3>4. Intellectual Property</h3>
+<p>The Plugin is protected by copyright and other intellectual property laws and treaties. The Developer or its licensors own all title, copyright, and other intellectual property rights to the Plugin.</p>
+<h3>5. Disclaimer of Warranty</h3>
+<p>ALL PLUGINS ARE PROVIDED TO YOU ON AN "AS-IS" AND "AS AVAILABLE" BASIS WITHOUT WARRANTIES. YOUR USE OF PLUGINS IS AT YOUR OWN RISK. THE DEVELOPER PROVIDES NO WARRANTY AS TO THE PLUGIN'S USE OR PERFORMANCE. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE DEVELOPER DISCLAIMS ALL OTHER WARRANTIES AND CONDITIONS, EITHER EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT, WITH REGARD TO THE PLUGIN, AND THE PROVISION OF OR FAILURE TO PROVIDE SUPPORT SERVICES. THE DEVELOPER DOES NOT WARRANT THAT THE PLUGIN IS ACCURATE, RELIABLE, OR CORRECT; THAT THE PLUGIN MEETS YOUR REQUIREMENTS; THAT THE PLUGIN WILL BE AVAILABLE AT ANY PARTICULAR TIME OR LOCATION, UNINTERRUPTED, OR SECURE; THAT ANY DEFECTS OR ERRORS WILL BE CORRECTED; OR THAT THE PLUGIN IS FREE OF VIRUSES OR OTHER HARMFUL COMPONENTS. EXCEPT AS REQUIRED BY APPLICABLE LAWS, ANY UPDATES AND UPGRADES TO THE PLUGIN WILL ONLY BE PROVIDED ON AN "AS AVAILABLE" BASIS, I.E., AT THE DEVELOPER'S SOLE DISCRETION.</p>
+<h3>6. Limitation of Liability</h3>
+<p>IN NO EVENT WILL THE DEVELOPER BE LIABLE FOR ANY DIRECT OR INDIRECT COSTS, LOSSES, OR DAMAGES ASSOCIATED WITH THE USE OF THE DEVELOPER'S PLUGIN.</p>
+<p>THE DEVELOPER SHALL NOT BE LIABLE TO YOU FOR ANY LOST PROFITS OR CONSEQUENTIAL DAMAGES, NO MATTER THE CAUSE OF SAID PROFITS OR DAMAGES, AND IN NO EVENT WILL THE DEVELOPER'S AGGREGATE LIABILITY ARISING OUT OF OR RELATED TO THIS AGREEMENT OR THE USE OF THE PLUGIN EXCEED THE FEES WHICH YOU PAID FOR THE PLUGIN VIA JETBRAINS MARKETPLACE IN THE THREE-MONTH PERIOD PRECEDING THE CLAIM. THIS LIMITATION WILL APPLY EVEN IF THE DEVELOPER HAS BEEN ADVISED OF THE POSSIBILITY OF THE LIABILITY EXCEEDING THE AMOUNT AND NOTWITHSTANDING ANY FAILURE OF ESSENTIAL PURPOSE OF ANY LIMITED REMEDY. JETBRAINS' LIABILITY IS EXCLUDED IN ITS ENTIRETY AS JETBRAINS IS NOT A PARTY TO THE CONTRACTUAL RELATIONSHIP BETWEEN THE DEVELOPER AND YOU.</p>
+<h3>7. Third-Party Components</h3>
+<p>The Plugin includes third-party material that is licensed to You by its authors under their own terms: licence-check code adapted from a sample plugin by JetBrains (Apache License 2.0), and facts about PlantUML and its standard library, namely the names of keywords, style settings, colours, themes, include files, macros and their parameters, taken from projects under the MIT License or the Apache License 2.0. The notices and full license texts are in the <code>legal</code> folder of the Plugin's distribution. Nothing in this EULA limits Your rights under those licenses.</p>
+<h3>8. The Plugin It Requires</h3>
+<p>The Plugin works only together with the plugin plantuml4idea, also called PlantUML Integration. That is a separate product of other makers, offered on JetBrains Marketplace under its own license. It is not part of the Plugin, it is not supplied by the Developer, and this EULA does not apply to it.</p>
+<h3>9. Names</h3>
+<p>PlantUML is the work of its own authors. The Plugin is an independent product and is not affiliated with, endorsed by or sponsored by the makers of PlantUML or of plantuml4idea. Names of other companies and products appear in the Plugin only as names of files and macros of PlantUML's standard library, and belong to their owners.</p>
+<h3>10. Contact</h3>
+<p>Questions about this EULA: syntaxwright@gmail.com.</p>
+</div>
+
+  <h2 id="privacy">Privacy statement</h2>
+<div class="legal">
+<p>Last updated: 29 December 2026</p>
+<p><b>Short version: the plugin does not collect or send any personal data or file contents. It makes no network requests. Your diagrams stay on your computer.</b></p>
+<h3>What the plugin does with data</h3>
+<ul>
+  <li><b>Your files.</b> The plugin reads the PlantUML files in the projects you open in your IDE, so that it can colour them, check them, complete them and find names in them. This happens on your computer, inside the IDE. The files are not copied, uploaded or stored anywhere by the plugin. It changes a file only when you do something that changes it, such as accepting a suggestion, pressing Enter, reformatting, applying a fix or renaming.</li>
+  <li><b>Included files.</b> If a diagram includes another file of the same project, the plugin reads that file too. A path that leads out of the project, or to another computer, is not looked at. A web address in an include line is shown and never fetched.</li>
+  <li><b>Settings.</b> The plugin stores one choice of its own, whether suggestions open while you type, and three notes to itself: that its welcome message has been shown, that its one notice about paid features has been shown, and that a trial or licence has been active. They are kept in your IDE's configuration folder. Colours, code style and the checks you switch off are kept by the IDE like those of any other language. If you use the IDE's own settings synchronisation, the IDE may include these settings. That is a feature of the IDE under your control, not something the plugin does.</li>
+  <li><b>Network.</b> The plugin makes no network requests of any kind: no telemetry, analytics, crash reports or update checks.</li>
+  <li><b>Licensing.</b> Licences and trials are managed by your JetBrains IDE and JetBrains Marketplace. The plugin only asks the IDE, locally, whether a valid licence is present. JetBrains processes the data needed for purchases and licences under its own privacy policy: https://www.jetbrains.com/legal/docs/privacy/privacy/</li>
+</ul>
+<h3>The plugin that draws your diagrams</h3>
+<p>This plugin needs plantuml4idea, also called PlantUML Integration, a separate plugin by other makers, which draws the diagrams with PlantUML. It has settings of its own, among them the use of a drawing server, and PlantUML can read files and web addresses that a diagram includes. This statement does not cover that plugin or PlantUML.</p>
+<h3>If you write to us</h3>
+<p>If you send a message for support, we receive your address and whatever you send, and use it only to answer you. Please leave out anything confidential.</p>
+<h3>Contact</h3>
+<p>Amar Singh, syntaxwright@gmail.com</p>
+</div>
+  </main>
+</div>
+
+<footer>
+  <div class="in">
+    <p>Syntaxwright for PlantUML is sold on JetBrains Marketplace; the licence agreement on this page names its developer. Contact: syntaxwright@gmail.com.</p>
+    <p>PlantUML is the work of its own authors. This plugin is an independent product. It requires the free plantuml4idea plugin and is not affiliated with, endorsed by or sponsored by the makers of PlantUML or of that plugin.</p>
+    <p>JetBrains, IntelliJ IDEA, PyCharm, WebStorm and GoLand are trademarks of JetBrains s.r.o. The names of other products belong to their owners.</p>
+    <p>The diagrams on this page are made up. This page loads no scripts and nothing from other sites.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Syntaxwright">
+  <defs><linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="800" y1="60" x2="100" y2="760"><stop offset="0" stop-color="#fb9932"/><stop offset="1" stop-color="#e2561a"/></linearGradient></defs>
+  <path d="M 512 992 A 480 480 0 0 1 512 32 Z" fill="url(#lit)"/>
+  <path d="M 512 32 A 480 480 0 0 1 512 992 Z" fill="#b23c0e"/>
+  <polygon points="498.9,439.0 498.9,585.0 229.9,423.6 184.0,250.1" fill="#ffffff"/>
+  <polygon points="525.1,439.0 525.1,585.0 794.1,423.6 840.0,250.1" fill="#fb9932"/>
+  <polygon points="498.9,627.6 498.9,773.6 330.0,672.2 284.0,498.7" fill="#ffffff"/>
+  <polygon points="525.1,627.6 525.1,773.6 694.0,672.2 740.0,498.7" fill="#fb9932"/>
+</svg>
