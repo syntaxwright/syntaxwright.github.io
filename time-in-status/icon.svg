@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Time in Status and Cycle Time Reports for Jira">
+  <defs><linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="540" y1="200" x2="720" y2="760"><stop offset="0" stop-color="#fb9932"/><stop offset="1" stop-color="#e2561a"/></linearGradient></defs>
+  <polygon points="388.0,56.0 636.0,56.0 636.0,146.0 558.0,146.0 558.0,214.0 466.0,214.0 466.0,146.0 388.0,146.0" fill="#b23c0e"/>
+  <polygon points="823.1,339.2 875.2,281.2 783.1,198.3 730.9,256.2" fill="url(#lit)"/>
+  <circle cx="512" cy="592" r="322" fill="none" stroke="#b23c0e" stroke-width="88"/>
+  <path d="M 512 592 L 512.0 356.0 A 236 236 0 0 1 692.8 743.7 Z" fill="url(#lit)"/>
+</svg>

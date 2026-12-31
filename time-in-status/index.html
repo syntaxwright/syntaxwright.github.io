@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time in Status and Cycle Time Reports for Jira</title>
+<meta name="description" content="See how long work sat in each status in Jira Cloud, what is stuck now, and how long work takes from start to finish, counted in your team's working hours.">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  /* The look of the app's film: a pale wall lit from the upper left, the app's real screens standing in front of it,
+     Red Hat Display and Text. Below it a plain manual with its own side menu. Checked against products\design system. */
+  @font-face { font-family: "Red Hat Display"; font-weight: 300 900; font-display: swap; src: url("fonts/red-hat-display-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Red Hat Text"; font-weight: 300 700; font-display: swap; src: url("fonts/red-hat-text-latin.woff2") format("woff2"); }
+  :root {
+    color-scheme: light;
+    --ink: #0f1b2d; --soft: #47546b; --line: #d5dae2; --plate: #f3f5f8; --link: #1251ab;
+    --display: "Red Hat Display", "Segoe UI", system-ui, sans-serif;
+    --text: "Red Hat Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1.5rem; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 400 17px/1.62 var(--text); }
+  .in { max-width: 78rem; margin: 0 auto; padding: 0 clamp(1.1rem, 4vw, 3rem); }
+  a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid #4688ec; outline-offset: 3px; border-radius: 3px; }
+  img { display: block; max-width: 100%; height: auto; }
+
+  .wall { position: relative; overflow: hidden; padding: 1.3rem 0 0;
+    background:
+      radial-gradient(75rem 50rem at 24% 4%, rgba(255, 246, 232, 0.98), rgba(255, 246, 232, 0) 68%),
+      radial-gradient(80rem 56rem at 98% 100%, rgba(118, 140, 174, 0.62), rgba(118, 140, 174, 0) 66%),
+      linear-gradient(168deg, #eef1f5 0%, #dfe5ec 58%, #cfd7e2 100%); }
+  .wall::before { content: ""; position: absolute; inset: 0; background: url("img/grain.png"); opacity: 0.5; pointer-events: none; }
+  .wall > * { position: relative; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem; }
+  .top a { color: var(--ink); text-decoration: none; }
+  .top a:hover { text-decoration: underline; }
+  .maker { display: flex; align-items: center; gap: 0.6rem; margin-right: auto; font: 600 1.06rem/1 var(--display); }
+  .maker img { width: 2.1rem; height: 2.1rem; }
+  .name { display: flex; align-items: center; gap: 1.5rem; margin: 4.2rem 0 1.3rem; }
+  .name img { width: 5.4rem; height: 5.4rem; flex: none; }
+  h1 { font: 700 clamp(2rem, 4.6vw, 3.45rem)/1.06 var(--display); letter-spacing: -0.022em; margin: 0; max-width: 15em; text-wrap: balance; }
+  .lead { font-size: clamp(1.1rem, 1.7vw, 1.32rem); line-height: 1.5; max-width: 46rem; margin: 0 0 1rem; }
+  .lead + .lead { font-size: 1.05rem; color: var(--soft); max-width: 42rem; }
+  .screen { margin: 2.8rem 0 0; }
+  .screen a { display: block; }
+  .screen img { width: 100%; border-radius: 10px 10px 0 0; box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.1), 0 1.2rem 2.4rem -0.6rem rgba(18, 30, 52, 0.34), 0 4rem 6rem rgba(24, 38, 64, 0.3); }
+
+  .manual { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); padding-top: 3.4rem; padding-bottom: 5rem; }
+  .menu { position: sticky; top: 1.5rem; align-self: start; max-height: calc(100vh - 3rem); overflow-y: auto; font-size: 0.94rem; line-height: 1.35; padding-right: 0.6rem; }
+  .menu ul { list-style: none; margin: 0; padding: 0; }
+  .menu li { margin: 0; padding: 0.3rem 0; }
+  .menu a { color: var(--ink); text-decoration: none; }
+  .menu a:hover { text-decoration: underline; }
+  .menu .also { margin-top: 1.1rem; }
+  .menu summary { cursor: pointer; list-style-position: outside; margin-left: 1.05rem; }
+  .menu li.one { padding-left: 1.05rem; }
+  .menu details ul { padding: 0.3rem 0 0.2rem 1.9rem; }
+  .menu details a { color: var(--soft); }
+  .menu summary a { color: var(--ink); }
+
+  .guide, footer { overflow-wrap: break-word; }
+  .guide > :first-child { margin-top: 0; }
+  .guide p, .guide ul, .guide ol, .legal { max-width: 43rem; }
+  h2 { font: 700 1.95rem/1.15 var(--display); letter-spacing: -0.014em; margin: 4.4rem 0 1rem; }
+  h3 { font: 700 1.28rem/1.25 var(--display); margin: 2.6rem 0 0.6rem; }
+  p { margin: 0 0 1.05rem; }
+  ul, ol { margin: 0 0 1.2rem; padding-left: 1.35rem; }
+  li { margin: 0.4rem 0; }
+  code { font: 500 0.9em/1 Consolas, "SF Mono", Menlo, monospace; background: var(--plate); padding: 0.14em 0.38em; border-radius: 4px; }
+  figure { margin: 1.8rem 0 2.4rem; }
+  figure img { width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.12), 0 0.7rem 1.8rem -0.5rem rgba(18, 30, 52, 0.28); }
+  figure.narrow { max-width: 27.5rem; }
+  figcaption { font-size: 0.94rem; line-height: 1.45; color: var(--soft); margin-top: 0.85rem; max-width: 43rem; }
+  .table { overflow-x: auto; margin: 0 0 1.8rem; }
+  table { border-collapse: collapse; font-size: 0.95rem; line-height: 1.42; }
+  th, td { border: 1px solid var(--line); padding: 0.5rem 0.85rem; text-align: left; vertical-align: top; }
+  th { font-weight: 600; }
+  td:first-child { min-width: 9.5rem; }
+
+  .legal { font-size: 0.97rem; }
+  .legal h3 { font-size: 1.1rem; margin-top: 2rem; }
+  footer { background: var(--plate); padding: 2.2rem 0 2.6rem; font-size: 0.9rem; line-height: 1.5; color: var(--soft); }
+  footer p { max-width: 52rem; margin: 0 0 0.6rem; }
+
+  @media (max-width: 900px) {
+    .manual { display: block; padding-top: 2.4rem; }
+    .menu { position: static; max-height: none; margin-bottom: 3rem; font-size: 1rem; }
+    .name { margin-top: 2.6rem; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 16.5px; }
+    .name { flex-direction: column; align-items: flex-start; gap: 1.1rem; }
+    .name img { width: 4.2rem; height: 4.2rem; }
+    h2 { font-size: 1.65rem; margin-top: 3.4rem; }
+  }
+  @media print { .menu, .top { display: none; } .manual { display: block; } }
+</style>
+</head>
+<body>
+<div class="wall">
+  <div class="in">
+    <nav class="top" aria-label="Site">
+      <a class="maker" href="../"><img src="img/syntaxwright.svg" width="34" height="34" alt="">Syntaxwright</a>
+      <a href="#support">Support</a><a href="#privacy">Privacy</a><a href="#security">Security</a><a href="#terms">Terms</a>
+    </nav>
+    <header>
+      <div class="name">
+        <img src="icon.svg" width="86" height="86" alt="">
+        <h1>Time in Status and Cycle Time Reports for Jira</h1>
+      </div>
+      <p class="lead">Jira keeps every move a work item makes, and when. This app reads that history and shows how long work sat in each status, what is stuck now, and how long work takes from start to finish, counted in your team's own working hours.</p>
+      <p class="lead">It never changes a work item. The one thing it writes is a team's own settings for the app, when an administrator of the space saves them. It has no server of its own, and nothing it reads leaves Atlassian.</p>
+    </header>
+    <div class="screen">
+      <a href="img/overview.png"><img src="img/overview.png" width="1840" height="1514" alt="The Overview: how much was finished in 90 days and how long it took, cycle time by month, where the time went, and the open work longest past its mark."></a>
+    </div>
+  </div>
+</div>
+
+<div class="in manual">
+  <nav class="menu" aria-label="On this page">
+    <ul>
+      <li class="one"><a href="#where-to-find-it">Where to find it</a></li>
+      <li class="one"><a href="#the-first-time">The first time</a></li>
+      <li class="one"><a href="#the-places">The places</a></li>
+      <li class="one"><a href="#choosing-the-work">Choosing the work</a></li>
+      <li class="one"><a href="#what-each-figure-is">What each figure is</a></li>
+      <li class="one"><a href="#how-this-was-counted">How this was counted</a></li>
+      <li class="one"><a href="#stuck-now">Stuck now</a></li>
+      <li class="one"><a href="#what-the-colours-mean">What the colours mean</a></li>
+      <li class="one"><a href="#the-team-s-settings">The team's settings</a></li>
+      <li class="one"><a href="#saving-sharing-taking-out">Saving, sharing, taking out</a></li>
+      <li class="one"><a href="#on-a-work-item">On a work item</a></li>
+      <li class="one"><a href="#on-a-dashboard">On a dashboard</a></li>
+      <li class="one"><a href="#if-a-report-is-incomplete">If a report is incomplete</a></li>
+      <li class="one"><a href="#limits">Limits</a></li>
+    </ul>
+    <ul class="also">
+      <li class="one"><a href="#support">Support</a></li>
+      <li class="one"><a href="#privacy">Privacy statement</a></li>
+      <li class="one"><a href="#security">Security policy</a></li>
+      <li class="one"><a href="#terms">Customer terms</a></li>
+    </ul>
+  </nav>
+  <main class="guide">
+    <p>The picture above is the Overview of a made-up team. The names and work in all pictures on this page are made up.</p>
+<p>Version 1.0.0. The app shows how long work sat in each status, and how long it takes from start to finish. It reads Jira's own history of status changes, so it works for teams that log no time at all.</p>
+<h2 id="where-to-find-it">Where to find it</h2>
+<ul>
+<li><b>The app itself:</b> in Jira's side bar under Apps, or in a space's own side bar. One press opens it.
+</li>
+<li><b>On a work item:</b> the panel "Time in each status" on the work item's page.
+</li>
+<li><b>On a dashboard:</b> a gadget that shows one report as a table or a chart.
+</li>
+<li><b>For Jira's administrators:</b> an entry in Jira's settings that opens at Settings, About.
+</li></ul>
+<h2 id="the-first-time">The first time</h2>
+<p>Press <b>Show report</b> at the top right. Nothing has to be set up first. The app reads the work items that are open now or were finished in the last 90 days, and every place in the side bar then has figures. In a space's own page it reads at once.</p>
+<p>Until a team sets something else, time is counted round the clock, and cycle time runs from the first move into a status of the kind "in progress" to the last move into one of the kind "done".</p>
+<p>After one reading you can go to any place and change rows, hours, measures, limits, periods and units without waiting: none of that reads the work again. Only another choice of work items needs a new reading, and the button then says <b>Show report</b> again. Every figure is as of the moment Jira was read, which stands under the heading.</p>
+<p>Three small things do ask Jira something without reading the work again: the first time you open the list of fields to group by, the app asks for Jira's list of fields; choosing another space under <b>Settings of</b> reads that space's settings; and a change to the team's settings has to be saved (see "The team's settings").</p>
+<h2 id="the-places">The places</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Place</th><th scope="col">What it shows</th></tr></thead>
+<tbody>
+<tr><td><b>Overview</b></td><td>How much was finished and how long it took, cycle time over time, where the time went, the work longest past its mark, and the slowest to finish. The length of the periods is chosen so that most of them have enough finished work to say something</td></tr>
+<tr><td><b>Stuck now</b></td><td>Open work that has been in its present status longer than it should</td></tr>
+<tr><td><b>Time in status</b></td><td>A row for each work item, or for groups of them, and a column for each status</td></tr>
+<tr><td><b>Cycle time</b></td><td>How long finished work took, with the marks for half, 85 in 100 and 95 in 100, the work items behind it, and those not finished</td></tr>
+<tr><td><b>Assignees</b></td><td>Time with each person, by status</td></tr>
+<tr><td><b>Trends</b></td><td>A measure, the number finished, or time in status, by week, month or quarter</td></tr>
+<tr><td><b>Work items</b></td><td>Every work item read, with the path it took. Opening one shows its story</td></tr>
+</tbody>
+</table></div>
+<figure>
+  <a href="img/time-in-status.png"><img src="img/time-in-status.png" width="1840" height="1562" loading="lazy" alt="Time in status as a chart: one bar for each work item, one colour for each status."></a>
+  <figcaption>Time in status as a chart: one bar for each work item, one colour for each status.</figcaption>
+</figure>
+<h2 id="choosing-the-work">Choosing the work</h2>
+<ul>
+<li><b>Work items from:</b> all spaces you can see, chosen spaces, a saved filter, a sprint, a release, the children of a parent, or a JQL query.
+</li>
+<li><b>The dates</b>, and what they are about: work that was <i>open or finished in</i> them, <i>created in</i>, <i>resolved in</i> or <i>updated in</i> them, or all work whatever its dates. "Open or finished in" takes in every work item that was open at some time in the dates, so that work which has been waiting for long is not left out.
+</li>
+<li><b>Add filter</b> narrows by any of Jira's fields and your team's own.
+</li>
+<li><b>More, History counted</b> counts only the part of the history that falls in some dates. A visit that crosses their edge is cut there. A measure such as cycle time is always counted whole.
+</li>
+<li><b>Filter on a figure</b> keeps the work items whose total, measure or time in a status is more or less than you say, for example more than 3d. It works on what was read. A line then says how many pass, and every figure is of those.
+</li></ul>
+<h2 id="what-each-figure-is">What each figure is</h2>
+<p>Everything is counted in whole seconds and made shorter only when it is shown. As days and hours a time is cut down, never up: 3d 4h may be 3 days, 4 hours and 50 minutes. As hours (28.5h) or decimal days (3.5d) it is rounded to two decimals. <b>More</b> changes how time is shown.</p>
+<figure>
+  <a href="img/cycle-time.png"><img src="img/cycle-time.png" width="1840" height="1157" loading="lazy" alt="Cycle time: how long 63 finished work items took, with the marks for half, 85 in 100 and 95 in 100, and this team&#x27;s limit."></a>
+  <figcaption>Cycle time: how long 63 finished work items took, with the marks for half, 85 in 100 and 95 in 100, and this team's limit.</figcaption>
+</figure>
+<ul>
+<li><b>A visit</b> is one unbroken stay in a status, from the moment the work item entered it, or was created, to the moment it left, or the moment of reading.
+</li>
+<li><b>Time in a status</b> is all of its visits together. If the work item is still there, the time counts up to the moment of reading and says "so far".
+</li>
+<li><b>A status is known by its number</b> and shown under its present name. Statuses of the same name share a column, whichever space they belong to. One that no longer exists has a column under the name the history gives, marked "no longer in use".
+</li>
+<li><b>Time with a person</b> is the time the work item was assigned to them, whoever has it now. Nobody has a row of its own.
+</li>
+<li><b>Times entered</b> is the number of visits. <b>Back</b> counts how often a work item came to a status it had left before. It knows nothing of the order of your workflow.
+</li>
+<li><b>First and last entered</b> are shown on the clocks of your Jira time zone.
+</li>
+<li><b>A measure</b> runs from a start to a stop, less the time in statuses that pause it. A work item that has not come to the stop is "not finished", and one that never came to the start is "not started". Neither is in an average or a mark. When a measure stops at the <i>last</i> move into some statuses and the work item has left them again, it is not finished until it is back.
+</li>
+<li><b>Average, median and marks</b> are of the work items that have a value, and say how many those are. "85 in 100 within 7d" is the smallest time that at least 85 in 100 of them are at or under. With fewer than 5 there is no median and no mark.
+</li>
+<li><b>By period:</b> a finished work item belongs to the week, month or quarter in which it stopped. Time in status belongs to the periods in which it passed. The periods at the ends count only the days inside the dates.
+</li>
+<li><b>Age</b>, in Work items, is the time from creation to the moment of reading, in the hours chosen. For finished work it stops at the last move into a status of the kind "done", so it is not the same as the total of Time in status, which goes on counting in the finished status.
+</li></ul>
+<p><b>Finished statuses in charts.</b> Work that is finished goes on counting in its last status for ever, which would dwarf everything else. Charts leave those statuses out and say how much that is. <b>Draw it too</b> puts it back. Tables always have it.</p>
+<h2 id="how-this-was-counted">How this was counted</h2>
+<p>Press any figure. A drawer shows each visit, a bar of its time with what was counted filled and what was left out hatched, and a row for every stretch: counted, or left out as night, break, weekend, day off, a named holiday, paused, or outside the dates. The sum at the foot is the figure, to the second. An average or a mark lists its work items in order, with the one that gives the figure marked. The account can be downloaded.</p>
+<figure class="narrow">
+  <a href="img/how-this-was-counted.png"><img src="img/how-this-was-counted.png" width="980" height="1007" loading="lazy" alt="The first visit of one work item&#x27;s cycle time. The break and the night are left out."></a>
+  <figcaption>The first visit of one work item's cycle time. The break and the night are left out.</figcaption>
+</figure>
+<h2 id="stuck-now">Stuck now</h2>
+<p>Each open work item is judged by a mark:</p>
+<ol>
+<li>the team's limit for its status, if one fits it;
+</li>
+<li>otherwise what is usual: the time that 85 in 100 of the finished visits to that status, among the work read, were within. At least 10 finished visits are needed;
+</li>
+<li>otherwise it is not judged, and the page says how many could not be.
+</li></ol>
+<p>The furthest past its mark comes first. A filter on a figure changes which work items are listed, never what is usual.</p>
+<h2 id="what-the-colours-mean">What the colours mean</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Sign and word</th><th scope="col">Means</th></tr></thead>
+<tbody>
+<tr><td>Red, an arrow up, <b>over</b></td><td>More than the limit</td></tr>
+<tr><td>Amber, a wave, <b>close</b></td><td>Not over, and at or above 80 in 100 of the limit, or the share the team sets</td></tr>
+<tr><td>Green, a tick, <b>within</b></td><td>Inside the limit</td></tr>
+<tr><td>Amber, a clock, <b>longer than usual</b></td><td>Past what is usual, with no limit set</td></tr>
+</tbody>
+</table></div>
+<figure>
+  <a href="img/stuck-now.png"><img src="img/stuck-now.png" width="1840" height="1232" loading="lazy" alt="Stuck now. The upright line on each bar is the mark: the team&#x27;s limit, or what is usual."></a>
+  <figcaption>Stuck now. The upright line on each bar is the mark: the team's limit, or what is usual.</figcaption>
+</figure>
+<p>In grids a figure inside its limit is left plain, so that the others stand out. Over the tables of Time in status and Cycle time stands how many work items are over, close and within; pressing one shows only those. In Time in status a work item counts by the worst of its statuses, as the columns stand: a group of statuses shown as one column is judged by the limit set for the group, and the limits of its members judge them only when the column is opened. Colours of statuses and people mean nothing by themselves: a status has one colour in everything drawn from one reading, and may have another in the panel on a work item, which reads that work item alone.</p>
+<h2 id="the-team-s-settings">The team's settings</h2>
+<p>Working hours, measures, groups of statuses and limits are kept in a space and hold for everybody who looks at its reports. Whoever may administer the space can change them in <b>Settings</b>. Everybody else sees the same pages and cannot change them.</p>
+<figure>
+  <a href="img/working-hours.png"><img src="img/working-hours.png" width="1326" height="1354" loading="lazy" alt="A team&#x27;s calendar, with a break, two free days, a holiday and a half day."></a>
+  <figcaption>A team's calendar, with a break, two free days, a holiday and a half day.</figcaption>
+</figure>
+<ul>
+<li><b>Working hours.</b> A calendar has a name, a time zone, hours for each weekday (several stretches, so that a break can be left out), a length of "a day", and holidays for one year or every year, each a day off or with hours of its own. Only time inside working hours counts, by the clocks of the calendar's zone. "Round the clock" is always there.
+</li>
+<li><b>Measures.</b> Where the clock starts, where it stops, and which statuses pause it.
+</li>
+<li><b>Groups of statuses</b> put several statuses in one column. The column can be opened to its members.
+</li>
+<li><b>Limits</b> are for a status, a group or a measure, for all work or for some work types and priorities. The most particular one that fits a work item applies; among equals, the shortest. A limit in days is as long as the calendar in use says a day is.
+</li></ul>
+<p>Each page ends in an example that changes as you type. Nothing is saved until you press <b>Save</b>, which writes all four pages at once. If somebody else saved in between, nothing is written: you see both versions and choose. If Jira's answer is lost, the app looks at what Jira holds and says what it found.</p>
+<p>A report over one space uses that space's settings. Over several, <b>Settings of</b> names the space whose settings are used; with none chosen, the starting ones are.</p>
+<p>The button <b>Hours</b> on a report switches between the team's calendars for you alone.</p>
+<h2 id="saving-sharing-taking-out">Saving, sharing, taking out</h2>
+<ul>
+<li><b>Saved reports</b> are kept in this browser: the choices, not the figures. <b>Copy a link</b> gives an address that opens the same report for anybody who can see the same work. A filter on a person is in neither.
+</li>
+<li><b>The page's address</b> keeps your choices too, so that Back, a reload and a bookmark work. While a story is open it also holds Jira's number of that work item. It never holds a person, unless you type one into a JQL query: a query is kept as you typed it, in the address and in a saved report.
+</li>
+<li><b>Export</b> gives CSV or Excel. The first rows say which work items, which dates, which hours and when Jira was read. Each time is there as shown and in seconds.
+</li></ul>
+<h2 id="on-a-work-item">On a work item</h2>
+<p>The panel shows the present status and how long so far, the time in each status, the measures, the path, and each visit with who moved it on. It uses the space's settings, judges only by a limit, and changes nothing.</p>
+<figure class="narrow">
+  <a href="img/work-item-panel.png"><img src="img/work-item-panel.png" width="880" height="1943" loading="lazy" alt="The panel on a work item, without Jira&#x27;s page around it."></a>
+  <figcaption>The panel on a work item, without Jira's page around it.</figcaption>
+</figure>
+<h2 id="on-a-dashboard">On a dashboard</h2>
+<p>Choose a ready report, or one you saved in this browser, and whether it is a table or a chart. A gadget reads at most 1,000 work items and says when it was cut short.</p>
+<figure class="narrow">
+  <a href="img/gadget.png"><img src="img/gadget.png" width="880" height="1048" loading="lazy" alt="A gadget with the work that is stuck now."></a>
+  <figcaption>A gadget with the work that is stuck now.</figcaption>
+</figure>
+<h2 id="if-a-report-is-incomplete">If a report is incomplete</h2>
+<p>A report reads at most 5,000 work items. If it was cut short, stopped, or Jira left something out, every place says so, nothing is judged, and the file's name says INCOMPLETE.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>It shows what Jira's history holds. A history cannot say more than what was changed and when.
+</li>
+<li>A status column added to a team-managed board is of the kind "to do" until somebody changes that in Jira. The starting cycle time begins at the first status of the kind "in progress".
+</li>
+<li>A sprint is found through your team's Sprint field, so the site needs one.
+</li>
+<li>At most 10 calendars, 100 holidays in each, 20 measures, 20 groups and 100 limits for a space.
+</li>
+<li>It has no alerts, forecasts or sprint reports, and writes nothing into work items.
+</li>
+<li>Tried in Chrome and Edge.
+</li></ul>
+
+    <h2 id="support">Support</h2>
+    <p>Send a request on the <a href="https://syntaxwright-support.atlassian.net/servicedesk/customer/portal/2">support portal</a>, with no account needed, or write to <a href="mailto:syntaxwright@amosinnovations.com">syntaxwright@amosinnovations.com</a>. Support is open Monday to Friday, 4 PM to 8 PM Eastern Time (US), and we aim to answer within three business days.</p>
+    <p>Say which page you were using and what you expected to see. Please do not send passwords or confidential work item text.</p>
+    <p>If a figure disagrees with Jira, that is the report we most want: tell us the work item and the two figures.</p>
+
+    <h2 id="privacy">Privacy statement</h2>
+<div class="legal">
+<p>Last updated: 30 December 2026</p>
+<p><b>Short version: the app has no server, keeps none of your Jira data, and sends nothing outside Atlassian. What it shows is read from your Jira site in your own browser, with your own permissions. It never changes a work item. The one thing it writes is a team's own settings for the app, kept in that team's space in your Jira, when an administrator of the space presses Save. Your browser keeps your display settings and the reports you save, and one button clears them.</b></p>
+<h3>What the app does with data</h3>
+<ul>
+<li><b>What it reads.</b> Work items with their type, status, priority, assignee and dates; the history of their statuses and assignees, with who made each change; labels, components, spaces, releases, sprints and saved filters; the names, options and values of your team's own fields, when a report uses them; the names of the people on the work items and the address of each person's Jira picture; and the values Jira suggests when you set a filter. It also reads your own time zone and language, and whether you may administer a space. Your browser asks Jira for these as you, so you see only what Jira already lets you see.
+</li>
+<li><b>What it changes.</b> One thing: a team's settings for this app. They are working hours, holidays, measures, groups of statuses and limits, with the names an administrator gives them. They are saved as one property of a space in your Jira (<code>syntaxwright.time-in-status.settings</code>) when somebody who may administer that space presses <b>Save</b> on one of the team's settings pages. They hold no person and no work item, unless an administrator types a name into one of the name boxes. The app never creates, changes or deletes a work item.
+</li>
+<li><b>After you uninstall the app</b> that property stays in the space until somebody removes it. It is in your Jira, not with us.
+</li>
+<li><b>Storage.</b> None on any server of ours. The app has no database, no files and no server of its own.
+</li>
+<li><b>Sending.</b> Nothing is sent outside Atlassian: no analytics, no telemetry, no error reports and no advertising. Scripts and fonts come with the app, from Atlassian. People's pictures are loaded by your browser from Atlassian's own avatar service, as Jira loads them.
+</li>
+<li><b>On a work item's page.</b> Until you open the app's panel, only its icon is loaded, and nothing is read.
+</li></ul>
+<h3>What your browser keeps</h3>
+<p>Two things, in the browser you are using and nowhere else. In the app, <b>Settings</b>, then <b>Kept in this browser</b>, shows them exactly as they stand and clears them.</p>
+<ul>
+<li><b>Display settings.</b> Twelve of them: how time is shown, the first day of the week, which place opens first, and the like.
+</li>
+<li><b>Saved reports,</b> up to 50, if you make any: the name you type, and the choices of the report. Not its figures.
+</li></ul>
+<p>The app puts no person's name, account ID or picture into either of these, and no work item's title, history or figure. A report over the children of a parent holds the parent's key. A JQL query stays as you typed it, so a person you named in one is kept with it.</p>
+<p><b>The page's address</b> holds the choices you made: the place in the app, Jira's numbers for spaces, a filter, a sprint or a release, dates, the values you filter by (such as a status or a label), and any JQL you typed. While the story of a work item is open it also holds Jira's number of that work item. The app leaves out a filter on a person. Like any address, it stays in your browser's history, and anybody you send it to can read it.</p>
+<h3>Dashboard gadgets and downloads</h3>
+<ul>
+<li><b>A gadget's settings</b> are saved by Jira with the dashboard: a name, the report's choices, and table or chart.
+</li>
+<li><b>A download</b> is made in your browser and saved to your computer. What happens to it after that is up to you.
+</li></ul>
+<h3>What we receive as the seller</h3>
+<ul>
+<li><b>Sales records from Atlassian.</b> Atlassian handles orders, payment and licences under its own privacy policy (https://www.atlassian.com/legal/privacy-policy). It gives every Marketplace seller records of sales and trials, which include the customer's organisation and the names and email addresses of its billing and technical contacts. We use these for accounts, tax, support and necessary notices about the app, such as a security fix. We do not sell them and do not use them for marketing.
+</li>
+<li><b>Support.</b> If you write to us, by email or through the support portal, we receive your address and whatever you send, and use it to answer you. The portal is a site of ours that runs on Atlassian's Jira Service Management, so a request sent there is kept by Atlassian for us, and Atlassian makes a customer account for the address you give, so that you can follow your request. Please do not send passwords or confidential work item text.
+</li>
+<li><b>This website.</b> It is hosted by GitHub Pages, which may log visitors' IP addresses under GitHub's privacy statement. The page itself sets no cookies and loads nothing from other sites.
+</li></ul>
+<h3>Your choices</h3>
+<p>You can ask what we hold about you (emails and requests you sent us, and Atlassian's sales records), and ask us to correct or delete it, by writing to the address below. The app gives us none of your Jira data, so questions about that data go to your own Jira administrator.</p>
+<h3>Changes</h3>
+<p>If this statement changes, the date at the top changes with it, and anything that matters is noted on this page.</p>
+<h3>Contact</h3>
+<p>Amos Innovations, LLC, Georgia, USA. syntaxwright@amosinnovations.com</p>
+</div>
+
+    <h2 id="security">Security policy</h2>
+<div class="legal">
+<p>Last updated: 30 December 2026</p>
+<h3>How the app is built</h3>
+<ul>
+<li><b>No server of ours.</b> The app is a set of pages that Atlassian hosts on its Forge platform and that run in your browser. It has no server code, no database and no logs, so we hold none of your Jira data.
+</li>
+<li><b>Nothing sent elsewhere.</b> The app declares no outside addresses, and Atlassian's platform blocks any that an app has not declared.
+</li>
+<li><b>Your own permissions.</b> Every request is made as the person looking at the page. Nobody sees or changes anything in the app that Jira would not let them see or change.
+</li>
+<li><b>One kind of change.</b> The app never changes a work item. It writes nothing but a team's own settings for the app, into that team's space, when somebody who may administer the space presses Save.
+</li>
+<li><b>No passwords or tokens.</b> The app never asks for one and never sees one.
+</li></ul>
+<h3>Before each release</h3>
+<p>Every version passes the app's automatic tests, and the packages it is built from are checked for known security problems.</p>
+<h3>Reporting a problem</h3>
+<p>Write to syntaxwright@amosinnovations.com or use the support portal, and say how the problem can be seen. Please do not make it public before it is fixed. We aim to answer within three business days.</p>
+<h3>Fixing it</h3>
+<p>We follow Atlassian's times for cloud apps, counted from the day a problem is reported or confirmed: 10 days if it is critical, 4 weeks if it is high, 12 weeks if it is medium and 25 weeks if it is low.</p>
+<h3>If something goes wrong</h3>
+<p>If we learn of a security incident with the app, we find out what happened and who is affected, tell Atlassian within 24 hours, tell the customers it affects as soon as we know who they are, release a fix, and say afterwards what was changed.</p>
+</div>
+
+    <h2 id="terms">Customer terms</h2>
+<div class="legal">
+<p>Last updated: 30 December 2026</p>
+<p>These terms are an agreement between the organisation that installs the app ("you") and Amos Innovations, LLC, which sells software under the name Syntaxwright ("we"). By installing or using the app you accept them. Atlassian is not a party to them.</p>
+<h3>1. What you may do</h3>
+<p>While you have a subscription to the app through Atlassian Marketplace, including the free tier, the people on your Jira Cloud site may use it on that site for your organisation's own work.</p>
+<h3>2. Orders and payment</h3>
+<p>You order, pay for, renew and cancel the app through Atlassian, under Atlassian's own terms. The price is the one shown on the app's Marketplace listing. Refunds follow Atlassian's policy. We take no payment from you directly.</p>
+<h3>3. What you may not do</h3>
+<ul>
+<li>Copy, resell or sublicense the app, or offer it to others as a service.
+</li>
+<li>Take it apart or reverse engineer it, except where the law allows this whatever a contract says.
+</li>
+<li>Use it to break the law, or to get round the permissions set in Jira.
+</li>
+<li>Interfere with the app or with Atlassian's platform.
+</li></ul>
+<h3>4. Your data</h3>
+<p>The app reads your Jira data in your users' browsers in order to show it to them. It never changes a work item. It saves one thing in your Jira site: a team's settings for the app, as a property of a space, when somebody who may administer that space presses Save. That property stays in the space after you uninstall the app, until somebody removes it. The app does not store your data on any server of ours and does not send it outside Atlassian. Each user's own browser keeps their display settings and saved reports. The privacy statement on this page says exactly what is read and what is kept. Your data stays yours. Because we never receive or hold your Jira data, we do not process it on your behalf. If your organisation needs a data processing agreement all the same, write to us.</p>
+<h3>5. The figures</h3>
+<p>Reports are worked out from the history that Jira keeps of each work item, by the rules described in the documentation on this page and by the settings your team chooses, such as working hours and limits. The app is built to show a report as incomplete, or to show an error, instead of a partial total. Even so, you are responsible for decisions made from its figures, such as service promises to your own customers or judgements about people. Any figure can be opened to see how it was counted. Check important figures against Jira. Whoever saves a team's settings is responsible for them, since they change the figures of everybody who looks at that space's reports.</p>
+<h3>6. Support</h3>
+<p>Support is through the support portal linked on this page or by email at syntaxwright@amosinnovations.com, Monday to Friday, 4 PM to 8 PM Eastern Time (US). We aim to answer within three business days. We do not promise a fix by a set time.</p>
+<h3>7. Changes and availability</h3>
+<p>The app runs on Atlassian's Forge platform, so it is available when Jira Cloud and Forge are. We may improve or change the app. If we ever retire it, we will say so on the Marketplace listing at least 60 days beforehand. A change made by Atlassian to Jira can affect the app; we will then repair it as soon as we reasonably can.</p>
+<h3>8. Ending</h3>
+<p>You can stop at any time by cancelling the subscription or uninstalling the app in Jira. We may end your right to use the app if you seriously break these terms. We hold none of your data, so there is nothing for us to return or delete when you leave. A team's settings stay in your own Jira, as section 4 says.</p>
+<h3>9. No warranty</h3>
+<p>As far as the law allows, the app is provided as it is, without warranties of any kind, including warranties of fitness for a particular purpose and of uninterrupted or error-free operation.</p>
+<h3>10. Limit of liability</h3>
+<p>As far as the law allows, we are not liable for indirect or consequential loss, lost profit or lost data, and our total liability to you for everything connected with the app is limited to the greater of what you paid for the app in the twelve months before the claim, or 100 US dollars. Nothing in these terms limits liability that the law does not allow to be limited.</p>
+<h3>11. Law</h3>
+<p>The app is offered for business use. These terms are governed by the laws of the State of Georgia, USA, and disputes go to the courts there.</p>
+<h3>12. Changes to these terms</h3>
+<p>If we change these terms we will change the date at the top. A change that matters takes effect at your next renewal, and continuing to use the app after that means you accept it.</p>
+<h3>13. Contact</h3>
+<p>Amos Innovations, LLC, Georgia, USA. syntaxwright@amosinnovations.com</p>
+</div>
+  </main>
+</div>
+
+<footer>
+  <div class="in">
+    <p>Time in Status and Cycle Time Reports for Jira is made and sold by Amos Innovations, LLC, Georgia, USA, under the name Syntaxwright. Contact: syntaxwright@amosinnovations.com.</p>
+    <p>Jira and Atlassian are trademarks of Atlassian. This app is an independent product and is not affiliated with, endorsed by or sponsored by Atlassian.</p>
+    <p>This page loads no scripts and nothing from other sites.</p>
+  </div>
+</footer>
+</body>
+</html>
